@@ -45,7 +45,9 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
       RAWG_API_KEY: ${RAWG_API_KEY:?set RAWG_API_KEY}
     ports:
-      - "${APP_PORT:-3000}:3000"
+      # host only: a reverse proxy (Caddy, nginx) must sit in front and set X-Forwarded-For,
+      # or clients could fake that header and get around the login and sign-up rate limits
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully

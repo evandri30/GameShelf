@@ -59,7 +59,7 @@ Open [http://localhost:3000](http://localhost:3000). `--watch` copies your edits
 | `docker compose down` | Stop everything (add `-v` to also delete the database) |
 | `docker compose exec app npx prisma migrate dev --name <name>` | Create and apply a new migration |
 | `docker compose --profile test run --rm --build test` | Run the unit and integration tests in a container |
-| `docker compose -f compose.prod.yaml up -d --build` | Run the production build (also needs `POSTGRES_PASSWORD`) |
+| `docker compose -f compose.prod.yaml up -d --build` | Run the production build (also needs `POSTGRES_PASSWORD`). The app only listens on `127.0.0.1`: put a reverse proxy (Caddy, nginx) in front, or the rate limits can be faked around |
 
 If port 5432 or 3000 is already in use, pick others: `DB_PORT=5433 APP_PORT=3001 docker compose up --build --watch`.
 

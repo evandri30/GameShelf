@@ -70,7 +70,6 @@ model Shelf {
   // userId-only lookups are covered by the unique indexes above (userId is their leading column)
   @@index([userId, status])
   @@index([userId, completedAt])
-  @@index([slug])
 }
 
 // User-made collections of shelf games, e.g. "Couch co-op"

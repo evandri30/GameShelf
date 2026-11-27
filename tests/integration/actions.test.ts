@@ -40,7 +40,7 @@ function logInAs(id: string | null) {
     auth.mockResolvedValue(id ? { user: { id } } : null)
 }
 
-const game = { rawgId: 4200, title: "Portal 2", slug: "portal-2", backgroundImage: null }
+const game = { rawgId: 4200, slug: "portal-2" }
 const rawgPortal = { id: 4200, slug: "portal-2", name: "Portal 2", background_image: "https://media.rawg.io/media/games/portal2.jpg" }
 
 beforeEach(async () => {
@@ -73,7 +73,9 @@ describe("every action requires a session", () => {
 
 describe("addToShelf", () => {
     it("stores RAWG's title, slug and cover, not what the client sent", async () => {
-        expect((await addToShelf({ ...game, title: "Free V-Bucks", backgroundImage: "https://media.rawg.io/media/games/fake.jpg" })).ok).toBe(true)
+        // a crafted request can still carry them; they must be dropped
+        const crafted = { ...game, title: "Free V-Bucks", backgroundImage: "https://media.rawg.io/media/games/fake.jpg" }
+        expect((await addToShelf(crafted as typeof game)).ok).toBe(true)
 
         expect(getGameBySlug).toHaveBeenCalledWith("portal-2")
         expect(await prisma.shelf.findFirstOrThrow({ where: { userId } })).toMatchObject({

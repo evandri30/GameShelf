@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import dns from "node:dns"
 import sanitizeHtml from "sanitize-html"
 import { z } from "zod"
-import { GAME_ORDERINGS } from "@/constants/discover"
+import { GAME_ORDERINGS, type DiscoverQuery } from "@/constants/discover"
 
 if (typeof window === 'undefined') {
     dns.setDefaultResultOrder('ipv4first');
@@ -50,16 +50,7 @@ async function rawgFetch(path: string, params: Record<string, string | number> =
     }
 }
 
-export type GameQuery = {
-    page?: number
-    search?: string
-    genre?: string      // RAWG genre slug
-    platform?: string   // RAWG parent platform id
-    ordering?: string   // one of GAME_ORDERINGS
-    year?: string
-}
-
-export async function listGames(query: GameQuery = {}, pageSize: number = 20): Promise<GameResponseProps> {
+export async function listGames(query: DiscoverQuery = {}, pageSize: number = 20): Promise<GameResponseProps> {
     'use cache'
     cacheLife('hours')
     cacheTag('rawg-games')

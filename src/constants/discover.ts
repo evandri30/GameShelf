@@ -10,9 +10,9 @@ export const GAME_ORDERINGS = [
 export type DiscoverQuery = {
     page?: number
     search?: string
-    genre?: string
-    platform?: string
-    ordering?: string
+    genre?: string      // RAWG genre slug
+    platform?: string   // RAWG parent platform id
+    ordering?: string   // one of GAME_ORDERINGS
     year?: string
 }
 

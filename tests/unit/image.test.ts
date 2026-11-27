@@ -1,7 +1,25 @@
 import { describe, expect, it } from "vitest"
-import { getCroppedImageUrl } from "@/utils/image"
+import { getCroppedImageUrl, isRawgMediaUrl } from "@/utils/image"
 
 const cover = "https://media.rawg.io/media/games/abc/cover.jpg"
+
+// guards what addToShelf stores and what the OG image renderer downloads
+describe("isRawgMediaUrl", () => {
+    it("accepts a RAWG cover image", () => {
+        expect(isRawgMediaUrl("https://media.rawg.io/media/games/618/618c2031a07bbff6b4f611f10b6bcdbc.jpg")).toBe(true)
+    })
+
+    it.each([
+        "http://169.254.169.254/latest/meta-data/",
+        "http://localhost:5432/",
+        "http://media.rawg.io/media/games/x.jpg",
+        "https://evil.com/media/games/x.jpg",
+        "https://media.rawg.io.evil.com/media/games/x.jpg",
+        "not a url",
+    ])("rejects %s", (url) => {
+        expect(isRawgMediaUrl(url)).toBe(false)
+    })
+})
 
 describe("getCroppedImageUrl", () => {
     it("returns an empty string without a url", () => {

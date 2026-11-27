@@ -11,22 +11,20 @@ import Button, { buttonClass } from "@/components/ui/Button"
 
 type Props = {
     rawgId: number;
-    title: string;
     slug: string;
-    backgroundImage: string | null;
     // set when the game is already on the user's shelf
     entry?: { status: ShelfStatus; slug: string };
 }
 
 // Add with a chosen status straight from the game page; stays on the page afterwards
-export default function AddToShelfButton({ rawgId, title, slug, backgroundImage, entry }: Props) {
+export default function AddToShelfButton({ rawgId, slug, entry }: Props) {
     const [isPending, startTransition] = useTransition()
     const [status, setStatus] = useState<ShelfStatus>("PLANNED")
     const [added, setAdded] = useState(entry ?? null)
 
     const addHandler = () => {
         startTransition(async () => {
-            const result = await addToShelf({ rawgId, title, slug, backgroundImage, status })
+            const result = await addToShelf({ rawgId, slug, status })
 
             if (result.ok) {
                 setAdded({ status, slug })

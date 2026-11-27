@@ -15,12 +15,11 @@ type Props = {
     rawgId: number
     title: string
     slug: string
-    backgroundImage: string | null
     entry?: ShelfEntry
 }
 
 // Card action: add with a status, or move a game that's already on the shelf
-export default function QuickAddButton({ rawgId, title, slug, backgroundImage, entry: initialEntry }: Props) {
+export default function QuickAddButton({ rawgId, title, slug, entry: initialEntry }: Props) {
     const [isPending, startTransition] = useTransition()
     const [entry, setEntry] = useState(initialEntry)
 
@@ -36,7 +35,7 @@ export default function QuickAddButton({ rawgId, title, slug, backgroundImage, e
                 return
             }
 
-            const result = await addToShelf({ rawgId, title, slug, backgroundImage, status })
+            const result = await addToShelf({ rawgId, slug, status })
             if (result.ok && result.data) {
                 setEntry({ id: result.data.id, status, slug })
                 toast.success(`${title} added as ${STATUS_META[status].label}`)

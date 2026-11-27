@@ -28,6 +28,15 @@ describe("zonedStartOfDay", () => {
         expect(zonedStartOfDay(2025, 2, 1, "Asia/Jakarta").toISOString()).toBe("2025-02-28T17:00:00.000Z")
         expect(zonedStartOfDay(2025, 2, 10, "America/New_York").toISOString()).toBe("2025-03-10T04:00:00.000Z")
     })
+
+    it("lands on the right day when summer time starts that morning", () => {
+        // clocks go forward at 2am, after local midnight but before UTC midnight
+        expect(zonedStartOfDay(2026, 9, 4, "Australia/Sydney").toISOString()).toBe("2026-10-03T14:00:00.000Z")
+        expect(zonedStartOfDay(2026, 8, 27, "Pacific/Auckland").toISOString()).toBe("2026-09-26T12:00:00.000Z")
+        // and when it ends
+        expect(zonedStartOfDay(2026, 3, 5, "Australia/Sydney").toISOString()).toBe("2026-04-04T13:00:00.000Z")
+        expect(zonedStartOfDay(2026, 2, 29, "Europe/Berlin").toISOString()).toBe("2026-03-28T23:00:00.000Z")
+    })
 })
 
 describe("isValidTimeZone", () => {

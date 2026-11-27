@@ -4,6 +4,15 @@ import { prisma } from "@/lib/prisma"
 import { POST } from "@/app/api/auth/register/route"
 import { makeUser, resetDb } from "../helpers/db"
 
+const { pickUsername } = vi.hoisted(() => ({ pickUsername: vi.fn() }))
+
+// the real picker, unless a test makes it lose a race
+vi.mock("@/services/user.service", async (importOriginal) => {
+    const real = await importOriginal<typeof import("@/services/user.service")>()
+    pickUsername.mockImplementation(real.generateUniqueUsername)
+    return { ...real, generateUniqueUsername: pickUsername }
+})
+
 let ipCounter = 0
 
 // Each test gets its own IP so the 5-per-hour limit only kicks in where a test wants it
@@ -68,6 +77,17 @@ describe("POST /api/auth/register", () => {
         const res = await register({ ...valid, email: "other@test.dev" })
         const user = await prisma.user.findUniqueOrThrow({ where: { id: (await res.json()).userId } })
 
+        expect(user.username).toMatch(/^evanridho-\d{4}$/)
+    })
+
+    it("picks again when a same-name sign-up took the username a moment earlier", async () => {
+        await makeUser({ username: "evanridho" })
+        // the free-name check ran before the other sign-up saved, so it offers the now-taken name
+        pickUsername.mockResolvedValueOnce("evanridho")
+
+        const res = await register(valid)
+        expect(res.status).toBe(201)
+        const user = await prisma.user.findUniqueOrThrow({ where: { id: (await res.json()).userId } })
         expect(user.username).toMatch(/^evanridho-\d{4}$/)
     })
 

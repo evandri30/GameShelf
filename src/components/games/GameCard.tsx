@@ -76,7 +76,7 @@ export default function GameCard({ game, backHref, eager = false, entry }: GameC
             <div className="absolute inset-x-3 top-3 z-20 flex items-start justify-between focus-within:z-40">
                 {game.metacritic ? <MetacriticBadge score={game.metacritic} /> : <span />}
                 <div className={entry ? "" : "opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"}>
-                    <QuickAddButton rawgId={game.id} title={game.name} slug={game.slug} backgroundImage={game.background_image} entry={entry} />
+                    <QuickAddButton rawgId={game.id} title={game.name} slug={game.slug} entry={entry} />
                 </div>
             </div>
 

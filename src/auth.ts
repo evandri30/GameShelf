@@ -32,11 +32,13 @@ export const { handlers, auth } = NextAuth({
 
                 const { password } = result.data
                 const email = result.data.email.trim().toLowerCase()
-                const emailKey = `login:email:${email}`
+                const ip = clientIp(request.headers)
+                // per account *and* network, so a stranger's wrong guesses can't lock the owner out
+                const emailKey = `login:email:${email}:${ip}`
 
                 // slow down password guessing: 20 tries per network and 5 per account every 15 minutes
                 const [byIp, byEmail] = await Promise.all([
-                    rateLimit(`login:ip:${clientIp(request.headers)}`, 20, LOGIN_WINDOW_MS),
+                    rateLimit(`login:ip:${ip}`, 20, LOGIN_WINDOW_MS),
                     rateLimit(emailKey, 5, LOGIN_WINDOW_MS),
                 ])
                 if (!byIp.ok || !byEmail.ok) throw new RateLimited()

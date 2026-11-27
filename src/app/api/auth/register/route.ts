@@ -6,6 +6,9 @@ import { RegisterSchema } from "@/schemas/auth.schema"
 import { generateUniqueUsername } from "@/services/user.service"
 import { clientIp, rateLimit } from "@/lib/rate-limit"
 
+const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"
+
+const emailTaken = async (email: string) => !!(await prisma.user.findUnique({ where: { email }, select: { id: true } }))
 
 export async function POST(req: Request) {
     let emailForConflict: string | null = null
@@ -48,7 +51,7 @@ export async function POST(req: Request) {
 
         const hashedPassword = await bcrypt.hash(password, 10)
 
-        const user = await prisma.user.create({
+        const create = async () => prisma.user.create({
             data: {
                 email,
                 password: hashedPassword,
@@ -56,6 +59,11 @@ export async function POST(req: Request) {
                 // can be changed later from the Profile page
                 username: await generateUniqueUsername(name || email)
             }
+        })
+        // a same-name sign-up at the same moment can take the picked username first: pick again, once
+        const user = await create().catch(async (error) => {
+            if (isUniqueViolation(error) && !(await emailTaken(email))) return create()
+            throw error
         })
 
         return NextResponse.json(
@@ -65,10 +73,7 @@ export async function POST(req: Request) {
 
     } catch (error) {
         // two sign-ups with the same email can both pass the check above; the unique index stops the second
-        if (
-            error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" &&
-            emailForConflict && await prisma.user.findUnique({ where: { email: emailForConflict }, select: { id: true } })
-        ) {
+        if (isUniqueViolation(error) && emailForConflict && await emailTaken(emailForConflict)) {
             return NextResponse.json({ error: "Email already exists" }, { status: 400 })
         }
         console.error("Register Error: ", error)

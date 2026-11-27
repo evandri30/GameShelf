@@ -55,13 +55,7 @@ export default function PageHeaderDetail({ game, slug, entry }: Props) {
                     {studio && <span>{studio}</span>}
                 </div>
 
-                <AddToShelfButton
-                    rawgId={game.id}
-                    title={game.name}
-                    slug={slug}
-                    backgroundImage={game.background_image}
-                    entry={entry}
-                />
+                <AddToShelfButton rawgId={game.id} slug={slug} entry={entry} />
             </div>
         </section>
     )

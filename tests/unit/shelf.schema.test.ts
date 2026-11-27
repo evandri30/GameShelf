@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CreateShelfSchema, UpdateShelfSchema } from "@/schemas/shelf.schema"
 
 describe("CreateShelfSchema", () => {
-    const valid = { rawgId: 3328, title: "The Witcher 3", slug: "the-witcher-3-wild-hunt", backgroundImage: null }
+    const valid = { rawgId: 3328, slug: "the-witcher-3-wild-hunt" }
 
     it("accepts a game without a status", () => {
         expect(CreateShelfSchema.safeParse(valid).success).toBe(true)
@@ -14,27 +14,6 @@ describe("CreateShelfSchema", () => {
 
     it.each([0, -1])("rejects rawgId %d", (rawgId) => {
         expect(CreateShelfSchema.safeParse({ ...valid, rawgId }).error?.issues[0].message).toBe("Invalid Game ID")
-    })
-
-    it("rejects an empty title and a title over 200 characters", () => {
-        expect(CreateShelfSchema.safeParse({ ...valid, title: "" }).error?.issues[0].message).toBe("Title is Required")
-        expect(CreateShelfSchema.safeParse({ ...valid, title: "x".repeat(201) }).error?.issues[0].message).toBe("Title too long")
-    })
-
-    it("accepts a RAWG cover image", () => {
-        const backgroundImage = "https://media.rawg.io/media/games/618/618c2031a07bbff6b4f611f10b6bcdbc.jpg"
-        expect(CreateShelfSchema.safeParse({ ...valid, backgroundImage }).success).toBe(true)
-    })
-
-    it.each([
-        "http://169.254.169.254/latest/meta-data/",
-        "http://localhost:5432/",
-        "http://media.rawg.io/media/games/x.jpg",
-        "https://evil.com/media/games/x.jpg",
-        "https://media.rawg.io.evil.com/media/games/x.jpg",
-        "not a url",
-    ])("rejects cover image %s", (backgroundImage) => {
-        expect(CreateShelfSchema.safeParse({ ...valid, backgroundImage }).error?.issues[0].message).toBe("Invalid cover image")
     })
 
     it("rejects an empty slug and an unknown status", () => {

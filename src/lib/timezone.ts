@@ -46,9 +46,13 @@ export function zonedStartOfMonth(year: number, month: number, tz: string) {
 
 // The UTC instant of local midnight on a calendar day in `tz` (month 0-11)
 export function zonedStartOfDay(year: number, month: number, day: number, tz: string) {
-    const guess = Date.UTC(year, month, day)
-    // how far the zone's wall clock is ahead of UTC at that moment
-    const p = partsIn(new Date(guess), tz)
-    const offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - guess
-    return new Date(guess - offset)
+    const wall = Date.UTC(year, month, day)
+    // how far the zone's wall clock is ahead of UTC at an instant
+    const offsetAt = (instant: number) => {
+        const p = partsIn(new Date(instant), tz)
+        return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - instant
+    }
+    // measured again at the first answer: on the day summer time starts east of UTC (Sydney, Auckland)
+    // the offset at UTC midnight is not the one at local midnight
+    return new Date(wall - offsetAt(wall - offsetAt(wall)))
 }
