@@ -3,8 +3,30 @@ import type { GameProps } from "@/types"
 export type GotyGame = GameProps & { awardYear: number }
 
 // The Game Awards GOTY winners. Snapshot of RAWG data: winners never change, so there is no need
-// to fetch 12 game details on every cache miss.
+// to fetch 13 game details on every cache miss.
 export const gotyWinners: GotyGame[] = [
+    {
+        awardYear: 2026,
+        id: 972995,
+        slug: "grand-theft-aito-vi", 
+        name: "Grand Theft Auto VI",
+        background_image: "https://media.rawg.io/media/games/734/7342a1cd82c8997ec620084ae4c2e7e4.jpg",
+        rating: 3.92,
+        released: "2026-11-19",
+        metacritic: null,
+        esrb_rating: {
+            id: 4,
+            name: "Mature",
+            slug: "mature"
+        },
+        genres: [
+            {
+                id: 4,
+                name: "Action"
+            }
+        ],
+        platforms: []
+    },
     {
         awardYear: 2025,
         id: 983210,
