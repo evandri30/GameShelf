@@ -79,9 +79,17 @@ export const GameDetailSchema = z.object({
     })).nullable().transform(val => val ?? [])
 });
 
+// RAWG echoes our API key in its paging links; drop it before the page is cached or logged
+const PageLinkSchema = z.string().nullable().transform((link) => {
+    if (link === null) return null
+    const url = new URL(link)
+    url.searchParams.delete("key")
+    return url.toString()
+})
+
 export const GameResponseSchema = z.object({
     count: z.number(),
-    next: z.string().nullable(),
-    previous: z.string().nullable(),
+    next: PageLinkSchema,
+    previous: PageLinkSchema,
     results: z.array(GameSchema)
 });

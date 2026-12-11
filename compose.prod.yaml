@@ -48,9 +48,13 @@ services:
       # host only: a reverse proxy (Caddy, nginx) must sit in front and set X-Forwarded-For,
       # or clients could fake that header and get around the login and sign-up rate limits
       - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      # optimized images (next/image), kept across rebuilds so they aren't all re-made after every deploy
+      - nextcache:/app/.next/cache
     depends_on:
       migrate:
         condition: service_completed_successfully
 
 volumes:
   pgdata:
+  nextcache:

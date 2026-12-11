@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import type { ShelfStatus } from "@/generated/prisma/client"
 
 export async function resetDb() {
-    await prisma.$executeRawUnsafe(`TRUNCATE "ShelfListItem", "ShelfList", "Shelf", "User", "RateLimit" CASCADE`)
+    await prisma.$executeRawUnsafe(`TRUNCATE "ShelfListItem", "ShelfList", "Shelf", "User", "RateLimit", "RawgCache" CASCADE`)
 }
 
 let seq = 0

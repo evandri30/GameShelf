@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react'
-import { getGameBySlug } from '@/lib/rawg'
+import { getGameBySlug, getGameScreenshots, getGameSeries, getGameStoreLinks } from '@/lib/rawg'
 import { getCroppedImageUrl } from '@/utils/image'
 import { getSession } from '@/auth';
 import { getUserShelfIndex, type ShelfIndex } from '@/services/shelf.service';
@@ -47,6 +47,11 @@ export default async function DetailGamePage({ params, searchParams }: PageProps
     const { slug } = await params;
     const { back } = await searchParams;
 
+    // started before the game so they don't wait for it; a failed one just hides its section
+    const screenshots = getGameScreenshots(slug).catch(() => [])
+    const storeLinks = getGameStoreLinks(slug).catch(() => [])
+    const series = getGameSeries(slug).catch(() => [])
+
     const [game, shelfIndex] = await Promise.all([
         getGameBySlug(slug),
         getSession().then((session): Promise<ShelfIndex> | ShelfIndex => session?.user?.id ? getUserShelfIndex(session.user.id) : {}),
@@ -72,17 +77,17 @@ export default async function DetailGamePage({ params, searchParams }: PageProps
                     game={game}
                     sidebarExtra={
                         <Suspense fallback={<SectionSkeleton className="h-40" />}>
-                            <StoreLinks game={game} />
+                            <StoreLinks links={storeLinks} stores={game.stores} />
                         </Suspense>
                     }
                 />
 
                 <Suspense fallback={<SectionSkeleton />}>
-                    <Screenshots game={game} />
+                    <Screenshots screenshots={screenshots} title={game.name} />
                 </Suspense>
 
                 <Suspense fallback={<SectionSkeleton className="h-56" />}>
-                    <SeriesRail game={game} />
+                    <SeriesRail games={series} />
                 </Suspense>
             </div>
         </div>

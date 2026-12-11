@@ -8,12 +8,13 @@ import { useSlashShortcut } from '@/hooks/useSlashShortcut'
 
 type SearchBarProps = {
     searchQuery: string;
-    totalGames: number;
+    // "1,234 games": streamed in by the page once RAWG answers
+    count: React.ReactNode;
     // current filters, kept when the search text changes
     query: DiscoverQuery;
 }
 
-export default function SearchBar({ searchQuery, totalGames, query }: SearchBarProps) {
+export default function SearchBar({ searchQuery, count, query }: SearchBarProps) {
     const router = useRouter()
 
     const [inputValue, setInputValue] = useState(searchQuery || '')
@@ -101,11 +102,7 @@ export default function SearchBar({ searchQuery, totalGames, query }: SearchBarP
                     )}
                 </form>
 
-                <p className="shrink-0 font-mono text-xs text-muted" aria-live="polite">
-                    {searchQuery
-                        ? <>{totalGames.toLocaleString("en-US")} results</>
-                        : <>{totalGames.toLocaleString("en-US")} games</>}
-                </p>
+                <p className="shrink-0 font-mono text-xs text-muted" aria-live="polite">{count}</p>
             </div>
         </section>
     )

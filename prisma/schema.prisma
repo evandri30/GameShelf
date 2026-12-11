@@ -107,3 +107,12 @@ model RateLimit {
 
   @@index([resetAt])
 }
+
+// RAWG answers, kept across restarts and deploys; served stale while a refresh runs (see src/lib/rawg-cache.ts)
+model RawgCache {
+  key       String   @id
+  data      Json
+  fetchedAt DateTime
+
+  @@index([fetchedAt])
+}

@@ -11,7 +11,7 @@ export default function AuthPage() {
 
             {/* Cover art panel (desktop) */}
             <div className="relative isolate hidden overflow-hidden border-l border-line lg:block">
-                <CoverCollage className="absolute inset-0 -z-10 opacity-70" columns={3} />
+                <CoverCollage className="absolute inset-0 -z-10 opacity-70" columns={3} eager />
                 <div className="absolute inset-0 -z-10 bg-linear-to-t from-base via-base/50 to-base/20" />
                 <div className="flex h-full flex-col justify-end p-12">
                     <p className="font-display text-4xl font-bold uppercase leading-tight tracking-tight">

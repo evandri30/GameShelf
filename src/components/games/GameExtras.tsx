@@ -2,29 +2,33 @@ import Image from "next/image"
 import Link from "next/link"
 import { ExternalLink, Images, Layers, ShoppingBag } from "lucide-react"
 import type { GameDetailProps } from "@/types"
-import { getGameScreenshots, getGameSeries, getGameStoreLinks } from "@/lib/rawg"
+import type { getGameScreenshots, getGameSeries, getGameStoreLinks } from "@/lib/rawg"
 import { getCroppedImageUrl } from "@/utils/image"
 import { Card, SectionHeading, Skeleton } from "@/components/ui/Card"
 import ScreenshotGallery from "./ScreenshotGallery"
 
-// Each section fetches its own data and streams in behind a <Suspense> on the detail page.
-// A failed request just hides the section instead of breaking the page.
+// Each section streams in behind a <Suspense> on the detail page. The page starts the requests before it
+// waits for the game, and catches them there: a failed one just hides its section.
 
-export async function Screenshots({ game }: { game: GameDetailProps }) {
-    const shots = await getGameScreenshots(game.id).catch(() => [])
+export async function Screenshots({ screenshots, title }: { screenshots: ReturnType<typeof getGameScreenshots>; title: string }) {
+    const shots = await screenshots
     if (!shots.length) return null
 
     return (
         <section className="space-y-4">
             <SectionHeading title="Screenshots" icon={Images} />
-            <ScreenshotGallery shots={shots} title={game.name} />
+            <ScreenshotGallery shots={shots} title={title} />
         </section>
     )
 }
 
-export async function StoreLinks({ game }: { game: GameDetailProps }) {
-    if (!game.stores.length) return null
-    const stores = await getGameStoreLinks(game.id, game.stores).catch(() => [])
+export async function StoreLinks({ links, stores: named }: { links: ReturnType<typeof getGameStoreLinks>; stores: GameDetailProps["stores"] }) {
+    if (!named.length) return null
+    const found = await links
+    const stores = named.flatMap(({ store }) => {
+        const url = found.find((link) => link.store_id === store.id)?.url
+        return url ? [{ ...store, url }] : []
+    })
     if (!stores.length) return null
 
     return (
@@ -51,8 +55,8 @@ export async function StoreLinks({ game }: { game: GameDetailProps }) {
     )
 }
 
-export async function SeriesRail({ game }: { game: GameDetailProps }) {
-    const series = await getGameSeries(game.id).catch(() => [])
+export async function SeriesRail({ games }: { games: ReturnType<typeof getGameSeries> }) {
+    const series = await games
     if (!series.length) return null
 
     return (

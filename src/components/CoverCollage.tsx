@@ -6,10 +6,12 @@ type CoverCollageProps = {
     className?: string
     // columns of covers; the wall is tilted so it reads as a backdrop, not a gallery
     columns?: number
+    // only where the wall is above the fold (the auth page); the landing CTA sits at the bottom
+    eager?: boolean
 }
 
 // Decorative wall of GOTY cover art used behind the landing hero and beside the auth form
-export default function CoverCollage({ className = "", columns = 4 }: CoverCollageProps) {
+export default function CoverCollage({ className = "", columns = 4, eager = false }: CoverCollageProps) {
     const covers = gotyWinners.filter((g) => g.background_image)
     const cols = Array.from({ length: columns }, (_, c) => covers.filter((_, i) => i % columns === c))
 
@@ -25,9 +27,9 @@ export default function CoverCollage({ className = "", columns = 4 }: CoverColla
                                     alt=""
                                     fill
                                     sizes="(max-width: 768px) 50vw, 25vw"
-                                    // above the fold, but decorative: load now without competing with the headline
-                                    loading="eager"
-                                    fetchPriority="low"
+                                    // decorative: when above the fold, load now without competing with the headline
+                                    loading={eager ? "eager" : "lazy"}
+                                    fetchPriority={eager ? "low" : undefined}
                                     className="object-cover"
                                 />
                             </div>

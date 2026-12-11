@@ -5,6 +5,7 @@ import dns from "node:dns"
 import sanitizeHtml from "sanitize-html"
 import { z } from "zod"
 import { GAME_ORDERINGS, type DiscoverQuery } from "@/constants/discover"
+import { withRawgCache } from "@/lib/rawg-cache"
 
 if (typeof window === 'undefined') {
     dns.setDefaultResultOrder('ipv4first');
@@ -20,13 +21,21 @@ export class RawgError extends Error {
     }
 }
 
-// Worst case per call is ~6.3s (2 x 3s + one backoff) instead of hanging the page for 15s+
-const TIMEOUT_MS = 3000
+// RAWG's origin answers in under a second most of the time but sometimes takes 10s+. A slow answer is
+// not retried (a second try is just as slow), so the worst case per call is ~8s; answers already seen
+// come from the Postgres cache (rawg-cache.ts) and never wait on this.
+const TIMEOUT_MS = 8000
 const RETRY_DELAYS_MS = [300]
 
-// RAWG sometimes answers 429/5xx or hangs under load, so retry those and give up on the rest
+// RAWG sometimes answers 429/5xx or drops the connection under load, so retry those and give up on the rest
 function isRetryable(status: number) {
     return status === 0 || status === 429 || status >= 500
+}
+
+// Postgres-cached rawgFetch + parse; 404s throw before anything is stored
+function cachedRawg<T>(path: string, params: Record<string, string | number>, parse: (data: unknown) => T): Promise<T> {
+    const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
+    return withRawgCache(`${path}?${query}`, async () => parse(await rawgFetch(path, params)))
 }
 
 async function rawgFetch(path: string, params: Record<string, string | number> = {}): Promise<unknown> {
@@ -39,8 +48,9 @@ async function rawgFetch(path: string, params: Record<string, string | number> =
             const res = await fetch(`${BASE_URL}${path}?${query}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
             if (res.ok) return await res.json()
             status = res.status
-        } catch {
-            // network error or timeout, status stays 0
+        } catch (error) {
+            if (error instanceof Error && error.name === "TimeoutError") throw new RawgError(0, path)
+            // network error, status stays 0
         }
 
         if (!isRetryable(status) || attempt >= RETRY_DELAYS_MS.length) {
@@ -63,11 +73,10 @@ export async function listGames(query: DiscoverQuery = {}, pageSize: number = 20
     if (query.year && /^\d{4}$/.test(query.year)) params.dates = `${query.year}-01-01,${query.year}-12-31`
 
     // RAWG answers 404 for a page past the end (a hand-edited URL or a stale last-page link): show an empty page
-    const data = await rawgFetch('/games', params).catch((err) => {
+    return cachedRawg('/games', params, (data) => GameResponseSchema.parse(data)).catch((err) => {
         if (err instanceof RawgError && err.status === 404) return { count: 0, next: null, previous: null, results: [] }
         throw err
     })
-    return GameResponseSchema.parse(data)
 }
 
 const NamedItemsSchema = z.object({ results: z.array(z.object({ id: z.number(), slug: z.string(), name: z.string() })) })
@@ -76,7 +85,7 @@ export async function getGenres() {
     'use cache'
     cacheLife('weeks')
 
-    const data = NamedItemsSchema.parse(await rawgFetch('/genres', { page_size: 40 }))
+    const data = await cachedRawg('/genres', { page_size: 40 }, (d) => NamedItemsSchema.parse(d))
     return data.results.map(({ slug, name }) => ({ value: slug, label: name }))
 }
 
@@ -85,7 +94,7 @@ export async function getParentPlatforms() {
     'use cache'
     cacheLife('weeks')
 
-    const data = NamedItemsSchema.parse(await rawgFetch('/platforms/lists/parents'))
+    const data = await cachedRawg('/platforms/lists/parents', {}, (d) => NamedItemsSchema.parse(d))
     return data.results.map(({ id, name }) => ({ value: String(id), label: name }))
 }
 
@@ -96,55 +105,54 @@ export async function getGameBySlug(slug: string): Promise<GameDetailProps | nul
     cacheTag('rawg-games', `rawg-game-${slug}`)
 
     // Errors lose their class crossing the cache boundary, so resolve the 404 in here
-    const data = await rawgFetch(`/games/${encodeURIComponent(slug)}`).catch((err) => {
+    return cachedRawg(`/games/${encodeURIComponent(slug)}`, {}, (data) => {
+        const game = GameDetailSchema.parse(data)
+        // description is rendered with dangerouslySetInnerHTML, so strip anything unsafe
+        return {
+            ...game,
+            description: sanitizeHtml(game.description, {
+                allowedTags: ["p", "br", "strong", "b", "em", "i", "ul", "ol", "li", "h3", "h4", "h5", "h6", "a"],
+                allowedAttributes: { a: ["href", "target", "rel"] },
+                allowedSchemes: ["http", "https"],
+            })
+        }
+    }).catch((err) => {
         if (err instanceof RawgError && err.status === 404) return null
         throw err
     })
-    if (data === null) return null
-    const game = GameDetailSchema.parse(data)
-
-    // description is rendered with dangerouslySetInnerHTML, so strip anything unsafe
-    return {
-        ...game,
-        description: sanitizeHtml(game.description, {
-            allowedTags: ["p", "br", "strong", "b", "em", "i", "ul", "ol", "li", "h3", "h4", "h5", "h6", "a"],
-            allowedAttributes: { a: ["href", "target", "rel"] },
-            allowedSchemes: ["http", "https"],
-        })
-    }
 }
 
 // ---- Extra detail-page data (each section streams in on its own) ----
+// By slug, not id: the page starts these alongside getGameBySlug instead of waiting for the game first
 
 const ScreenshotsSchema = z.object({
     results: z.array(z.object({ id: z.number(), image: z.url(), width: z.number(), height: z.number() }))
 })
 
-export async function getGameScreenshots(gameId: number) {
+export async function getGameScreenshots(slug: string) {
     'use cache'
     cacheLife('days')
 
-    return ScreenshotsSchema.parse(await rawgFetch(`/games/${gameId}/screenshots`, { page_size: 12 })).results
+    return cachedRawg(`/games/${encodeURIComponent(slug)}/screenshots`, { page_size: 12 }, (data) => ScreenshotsSchema.parse(data).results)
 }
 
 const StoreLinksSchema = z.object({
     results: z.array(z.object({ store_id: z.number(), url: z.string() }))
 })
 
-// The detail endpoint names the stores but leaves their URLs empty; /stores has the URLs
-export async function getGameStoreLinks(gameId: number, stores: GameDetailProps["stores"]) {
+// The detail endpoint names the stores but leaves their URLs empty; /stores has the URLs.
+// Only http(s) links: they end up in an href.
+export async function getGameStoreLinks(slug: string) {
     'use cache'
     cacheLife('days')
 
-    const links = StoreLinksSchema.parse(await rawgFetch(`/games/${gameId}/stores`)).results
-    return stores
-        .map(({ store }) => ({ ...store, url: links.find((l) => l.store_id === store.id)?.url ?? "" }))
-        .filter((store) => /^https?:\/\//.test(store.url))
+    const links = await cachedRawg(`/games/${encodeURIComponent(slug)}/stores`, {}, (data) => StoreLinksSchema.parse(data).results)
+    return links.filter((link) => /^https?:\/\//.test(link.url))
 }
 
-export async function getGameSeries(gameId: number) {
+export async function getGameSeries(slug: string) {
     'use cache'
     cacheLife('days')
 
-    return GameResponseSchema.parse(await rawgFetch(`/games/${gameId}/game-series`, { page_size: 6 })).results
+    return cachedRawg(`/games/${encodeURIComponent(slug)}/game-series`, { page_size: 6 }, (data) => GameResponseSchema.parse(data).results)
 }
