@@ -18,8 +18,8 @@ A personal game tracker. Find games from the [RAWG](https://rawg.io) database, p
 - **Lists**: group games into your own collections, like "Couch co-op" or "Best soundtracks"
 
 **Stats & sharing**
-- A stats dashboard with totals, hours played, average rating, a status breakdown, a monthly completion chart and your top games
-- **Year in Review**: what you finished in a given year, your favorites and your busiest months
+- A stats dashboard with totals, hours played, average rating, a status breakdown, a monthly purchase chart and your top games
+- **Year in Review**: what you bought in a given year, what it cost, your favorites and your busiest months
 - **Public profile** at `/u/<username>`. It's private until you switch it on, and your notes are never shown. The link gets a preview image when shared on social media
 
 **Profile & account**

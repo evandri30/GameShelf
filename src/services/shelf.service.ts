@@ -35,8 +35,6 @@ export async function getShelfExport(userId: string) {
             rating: true,
             playtime: true,
             caption: true,
-            startedAt: true,
-            completedAt: true,
             purchasedAt: true,
             purchasePrice: true,
             createdAt: true,
@@ -75,40 +73,10 @@ async function nextBacklogPosition(userId: string) {
     return (_max.backlogPosition ?? 0) + 1
 }
 
-type Timeline = {
-    startedAt?: Date | null
-    completedAt?: Date | null
-    backlogPosition?: number | null
-}
-
-// Dates and backlog order follow the status, so the user never has to fill them in
-async function timelineFor(
-    userId: string,
-    next: ShelfStatus,
-    current?: { status: ShelfStatus; startedAt: Date | null; completedAt: Date | null }
-): Promise<Timeline> {
-    if (current?.status === next) return {}
-
-    const now = new Date()
-    const timeline: Timeline = {
-        // only PLANNED games live in the backlog queue
-        backlogPosition: next === 'PLANNED' ? await nextBacklogPosition(userId) : null,
-    }
-
-    if (next === 'PLAYING') {
-        timeline.startedAt = current?.startedAt ?? now
-        timeline.completedAt = null
-    } else if (next === 'COMPLETED' || next === 'DROPPED') {
-        if (next === 'COMPLETED') timeline.startedAt = current?.startedAt ?? now
-        // completedAt doubles as "last played": a drop records it too, and switching between
-        // COMPLETED and DROPPED keeps a date the user may have entered by hand
-        timeline.completedAt = current?.completedAt ?? now
-    } else {
-        // PLANNED: not played (any more)
-        timeline.completedAt = null
-    }
-
-    return timeline
+// Backlog order follows the status: only PLANNED games live in the queue
+async function backlogFor(userId: string, next: ShelfStatus, current?: ShelfStatus) {
+    if (current === next) return {}
+    return { backlogPosition: next === 'PLANNED' ? await nextBacklogPosition(userId) : null }
 }
 
 export async function createUserShelf(userId: string, rawgId: number, title: string, slug: string, backgroundImage: string | null, status: ShelfStatus = 'PLANNED') {
@@ -120,7 +88,7 @@ export async function createUserShelf(userId: string, rawgId: number, title: str
             slug,
             backgroundImage,
             status,
-            ...(await timelineFor(userId, status))
+            ...(await backlogFor(userId, status))
         }
     })
 }
@@ -132,24 +100,22 @@ export type ShelfUpdate = {
     playtime?: number | null
     purchasedAt?: Date | null
     purchasePrice?: number | null
-    startedAt?: Date | null
-    completedAt?: Date | null
 }
 
 export async function editUserShelf(id: string, userId: string, update: ShelfUpdate) {
-    let timeline: Timeline = {}
+    let backlog = {}
 
     if (update.status) {
         const current = await prisma.shelf.findUniqueOrThrow({
             where: { id, userId },
-            select: { status: true, startedAt: true, completedAt: true }
+            select: { status: true }
         })
-        timeline = await timelineFor(userId, update.status, current)
+        backlog = await backlogFor(userId, update.status, current.status)
     }
 
     return await prisma.shelf.update({
         where: { id, userId },
-        data: { ...update, ...timeline }
+        data: { ...update, ...backlog }
     })
 }
 
@@ -181,68 +147,66 @@ export async function reorderUserBacklog(userId: string, ids: string[]) {
     )
 }
 
-// ---- Timeline & Year in Review ----
+// ---- Purchases & Year in Review ----
 
-// Completed games per month for the last `months` months (oldest first), for the Stats chart.
-// Months follow the viewer's time zone, so a game finished at 2am on the 1st counts for that month.
-export async function getCompletionsByMonth(userId: string, tz = 'UTC', months = 12) {
+// Games bought per month for the last `months` months (oldest first), for the Stats chart.
+// Months follow the viewer's time zone, so a game bought at 2am on the 1st counts for that month.
+export async function getPurchasesByMonth(userId: string, tz = 'UTC', months = 12) {
     const now = zonedParts(new Date(), tz)
     const start = zonedStartOfMonth(now.year, now.month - (months - 1), tz)
     const rows = await prisma.shelf.findMany({
-        where: { userId, status: 'COMPLETED', completedAt: { gte: start } },
-        select: { completedAt: true }
+        where: { userId, purchasedAt: { gte: start } },
+        select: { purchasedAt: true }
     })
 
     const buckets = Array.from({ length: months }, (_, i) => {
         const d = new Date(Date.UTC(now.year, now.month - (months - 1) + i, 1))
         return { month: d.getUTCMonth(), year: d.getUTCFullYear(), count: 0 }
     })
-    for (const { completedAt } of rows) {
-        const { year, month } = zonedParts(completedAt!, tz)
+    for (const { purchasedAt } of rows) {
+        const { year, month } = zonedParts(purchasedAt!, tz)
         const bucket = buckets.find((b) => b.year === year && b.month === month)
         if (bucket) bucket.count++
     }
     return buckets
 }
 
-// Years with at least one completed or bought game, newest first (for the Year in Review switcher)
+// Years with at least one bought game, newest first (for the Year in Review switcher)
 export async function getReviewYears(userId: string, tz = 'UTC') {
     const rows = await prisma.shelf.findMany({
-        where: { userId, OR: [{ status: 'COMPLETED', completedAt: { not: null } }, { purchasedAt: { not: null } }] },
-        select: { status: true, completedAt: true, purchasedAt: true }
+        where: { userId, purchasedAt: { not: null } },
+        select: { purchasedAt: true }
     })
-    const dates = rows.flatMap((r) => [r.status === 'COMPLETED' ? r.completedAt : null, r.purchasedAt].filter((d) => d !== null))
-    return [...new Set(dates.map((d) => zonedParts(d, tz).year))].sort((a, b) => b - a)
+    return [...new Set(rows.map((r) => zonedParts(r.purchasedAt!, tz).year))].sort((a, b) => b - a)
 }
 
+// Everything is counted from the games bought that year
 export async function getYearInReview(userId: string, year: number, tz = 'UTC') {
     const from = zonedStartOfMonth(year, 0, tz)
     const to = zonedStartOfMonth(year + 1, 0, tz)
 
-    const [completed, started, added, bought] = await Promise.all([
+    const [bought, added] = await Promise.all([
         prisma.shelf.findMany({
-            where: { userId, status: 'COMPLETED', completedAt: { gte: from, lt: to } },
-            orderBy: { completedAt: 'asc' },
-            select: { id: true, title: true, slug: true, backgroundImage: true, rating: true, playtime: true, completedAt: true }
+            where: { userId, purchasedAt: { gte: from, lt: to } },
+            orderBy: { purchasedAt: 'asc' },
+            select: { id: true, title: true, slug: true, backgroundImage: true, status: true, rating: true, playtime: true, purchasedAt: true, purchasePrice: true }
         }),
-        prisma.shelf.count({ where: { userId, startedAt: { gte: from, lt: to } } }),
         prisma.shelf.count({ where: { userId, createdAt: { gte: from, lt: to } } }),
-        prisma.shelf.aggregate({ where: { userId, purchasedAt: { gte: from, lt: to } }, _sum: { purchasePrice: true } }),
     ])
 
     const months = Array.from({ length: 12 }, (_, month) => ({
         month,
-        count: completed.filter((g) => zonedParts(g.completedAt!, tz).month === month).length,
+        count: bought.filter((g) => zonedParts(g.purchasedAt!, tz).month === month).length,
     }))
-    const rated = completed.filter((g) => g.rating)
+    const rated = bought.filter((g) => g.rating)
 
     return {
         year,
-        completed,
-        started,
+        bought,
+        completed: bought.filter((g) => g.status === 'COMPLETED').length,
         added,
-        hours: completed.reduce((acc, g) => acc + (g.playtime ?? 0), 0),
-        spent: bought._sum.purchasePrice ?? 0,
+        hours: bought.reduce((acc, g) => acc + (g.playtime ?? 0), 0),
+        spent: bought.reduce((acc, g) => acc + (g.purchasePrice ?? 0), 0),
         averageRating: rated.length ? rated.reduce((acc, g) => acc + g.rating!, 0) / rated.length : null,
         favorites: [...rated].sort((a, b) => b.rating! - a.rating! || (b.playtime ?? 0) - (a.playtime ?? 0)).slice(0, 3),
         months,

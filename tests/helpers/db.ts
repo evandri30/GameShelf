@@ -28,15 +28,13 @@ type ShelfOverrides = {
     status?: ShelfStatus
     rating?: number | null
     playtime?: number | null
-    startedAt?: Date | null
-    completedAt?: Date | null
     purchasedAt?: Date | null
     purchasePrice?: number | null
     backlogPosition?: number | null
     createdAt?: Date
 }
 
-// Inserts a row as-is, skipping the service's timeline rules, for setting up read-side tests
+// Inserts a row as-is, skipping the service's backlog rules, for setting up read-side tests
 export async function makeShelf(userId: string, overrides: ShelfOverrides = {}) {
     const n = ++seq
     return prisma.shelf.create({
@@ -49,8 +47,6 @@ export async function makeShelf(userId: string, overrides: ShelfOverrides = {}) 
             status: overrides.status ?? "PLANNED",
             rating: overrides.rating ?? null,
             playtime: overrides.playtime ?? null,
-            startedAt: overrides.startedAt ?? null,
-            completedAt: overrides.completedAt ?? null,
             purchasedAt: overrides.purchasedAt ?? null,
             purchasePrice: overrides.purchasePrice ?? null,
             backlogPosition: overrides.backlogPosition ?? null,

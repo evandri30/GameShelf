@@ -73,7 +73,7 @@ export default function HowItWorks() {
                     <p className="mt-3 rounded-md bg-base px-3 py-2 text-sm text-muted">&ldquo;That final boss. Wow.&rdquo;</p>
                 </Step>
 
-                <Step n={3} title="Look back" text="See what you finished each month, and share your year in review with friends.">
+                <Step n={3} title="Look back" text="See what you bought and spent each month, and share your year in review with friends.">
                     <GrowBars counts={[1, 2, 1, 3, 2, 0, 4, 2, 3, 1, 2, 4]} />
                 </Step>
             </ol>

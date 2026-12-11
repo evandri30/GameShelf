@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { CalendarCheck } from "lucide-react"
+import { ShoppingBag } from "lucide-react"
 import { Card } from "@/components/ui/Card"
 
 export const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -10,8 +10,8 @@ type Props = {
     action?: ReactNode
 }
 
-// Vertical CSS bars of completed games per month (server-rendered, no chart library)
-export default function CompletionChart({ title, buckets, action }: Props) {
+// Vertical CSS bars of games bought per month (server-rendered, no chart library)
+export default function PurchaseChart({ title, buckets, action }: Props) {
     const max = Math.max(1, ...buckets.map((b) => b.count))
     const total = buckets.reduce((acc, b) => acc + b.count, 0)
 
@@ -19,7 +19,7 @@ export default function CompletionChart({ title, buckets, action }: Props) {
         <Card className="p-6">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                    <CalendarCheck className="h-5 w-5 text-accent" aria-hidden />
+                    <ShoppingBag className="h-5 w-5 text-accent" aria-hidden />
                     <h2 className="font-display text-lg font-semibold uppercase tracking-wide">{title}</h2>
                     <span className="rounded bg-surface-2 px-1.5 font-mono text-xs text-muted">{total}</span>
                 </div>
@@ -27,7 +27,7 @@ export default function CompletionChart({ title, buckets, action }: Props) {
             </div>
 
             {total === 0 ? (
-                <p className="py-10 text-center text-sm text-subtle">No completed games in this period yet. Mark a game as Completed and it shows up here.</p>
+                <p className="py-10 text-center text-sm text-subtle">Nothing bought in this period yet. Set &ldquo;Bought on&rdquo; on a game and it shows up here.</p>
             ) : (
                 <ol className="flex h-48 items-end gap-1.5 sm:gap-2" aria-label={`${title}: ${buckets.map((b) => `${b.label} ${b.count}`).join(", ")}`}>
                     {buckets.map((b, i) => (

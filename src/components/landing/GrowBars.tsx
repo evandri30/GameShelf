@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
 
-// Games finished per month in the "Look back" step; the bars grow once when they scroll into view
+// Games bought per month in the "Look back" step; the bars grow once when they scroll into view
 export default function GrowBars({ counts }: { counts: number[] }) {
     const ref = useRef<HTMLDivElement>(null)
     const [shown, setShown] = useState(false)
@@ -22,7 +22,7 @@ export default function GrowBars({ counts }: { counts: number[] }) {
     }, [])
 
     return (
-        <div ref={ref} role="img" aria-label={`Games finished per month: ${counts.join(", ")}`} className="flex h-28 items-end gap-1.5">
+        <div ref={ref} role="img" aria-label={`Games bought per month: ${counts.join(", ")}`} className="flex h-28 items-end gap-1.5">
             {counts.map((count, i) => (
                 <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
                     <div

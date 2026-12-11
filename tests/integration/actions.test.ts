@@ -159,7 +159,7 @@ describe("updateShelf", () => {
 
     it("refuses future dates and clears a purchase date on null", async () => {
         const shelf = await makeShelf(userId, { purchasedAt: new Date("2023-03-01") })
-        expect(await updateShelf(shelf.id, { completedAt: "2999-01-01" })).toEqual({ ok: false, error: "Date can't be in the future" })
+        expect(await updateShelf(shelf.id, { purchasedAt: "2999-01-01" })).toEqual({ ok: false, error: "Date can't be in the future" })
         expect(await updateShelf(shelf.id, { purchasedAt: "2023-02-30" })).toEqual({ ok: false, error: "Invalid date" })
 
         expect(await updateShelf(shelf.id, { purchasedAt: null })).toEqual({ ok: true })

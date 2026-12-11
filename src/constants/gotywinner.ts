@@ -13,7 +13,7 @@ export const gotyWinners: GotyGame[] = [
         background_image: "https://media.rawg.io/media/games/734/7342a1cd82c8997ec620084ae4c2e7e4.jpg",
         rating: 3.92,
         released: "2026-11-19",
-        metacritic: null,
+        metacritic: 98,
         esrb_rating: {
             id: 4,
             name: "Mature",
@@ -35,7 +35,7 @@ export const gotyWinners: GotyGame[] = [
         background_image: "https://media.rawg.io/media/games/466/4667f17fdee9ebbcea2049e54f8e2b96.jpg",
         rating: 4.42,
         released: "2025-04-24",
-        metacritic: null,
+        metacritic: 92,
         esrb_rating: null,
         genres: [
             {
@@ -53,7 +53,7 @@ export const gotyWinners: GotyGame[] = [
         background_image: "https://media.rawg.io/media/games/b19/b19cdd6be95ffffd63fdd2d1fbac057a.jpg",
         rating: 4.36,
         released: "2024-09-06",
-        metacritic: null,
+        metacritic: 94,
         esrb_rating: {
             id: 2,
             name: "Everyone 10+",

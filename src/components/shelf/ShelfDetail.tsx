@@ -145,11 +145,9 @@ export default function ShelfDetail({ shelf, timeZone, listsSlot }: Props) {
 
     const formatDate = (date: Date | null) =>
         date ? new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone }) : null
-    // filled in as the status changes; corrected by hand in the History card
     const timeline = [
         { label: "Added", date: formatDate(shelf.createdAt) },
-        { label: "Started", date: formatDate(shelf.startedAt) },
-        { label: "Last played", date: formatDate(shelf.completedAt) },
+        { label: "Bought", date: formatDate(shelf.purchasedAt) },
     ].filter((step) => step.date)
 
     return (
@@ -253,8 +251,8 @@ export default function ShelfDetail({ shelf, timeZone, listsSlot }: Props) {
                     <p className="mt-3 text-xs text-subtle">Saved when you leave the field or press Enter.</p>
                 </Card>
 
-                {/* Notes: autosave */}
-                <Card className="p-6 md:col-span-2">
+                {/* Notes: autosave; spans both left-column cards (Play hours, Purchase) */}
+                <Card className="flex flex-col p-6 md:col-span-2 md:row-span-2">
                     <div className="mb-4 flex items-center justify-between">
                         <label htmlFor="notes" className="font-display text-sm font-semibold uppercase tracking-wider text-muted">My notes</label>
                         <SaveIndicator state={notesState} />
@@ -266,27 +264,24 @@ export default function ShelfDetail({ shelf, timeZone, listsSlot }: Props) {
                         onBlur={() => saveNotes(notes)}
                         maxLength={NOTES_MAX}
                         placeholder="What do you think of it so far? Where did you leave off?"
-                        className="h-44 w-full resize-none rounded-md border border-line bg-surface-2 p-3 leading-relaxed text-fg placeholder:text-subtle focus:border-accent focus:outline-none"
+                        className="min-h-44 w-full flex-1 resize-none rounded-md border border-line bg-surface-2 p-3 leading-relaxed text-fg placeholder:text-subtle focus:border-accent focus:outline-none"
                     />
                     <p className="mt-2 text-right font-mono text-xs text-subtle">{notes.length}/{NOTES_MAX}</p>
                 </Card>
-            </div>
 
-            <HistoryCard shelf={shelf} status={optimistic.status} timeZone={timeZone} save={save} />
+                <HistoryCard shelf={shelf} timeZone={timeZone} save={save} />
+            </div>
         </div>
     )
 }
-
-type DateField = "purchasedAt" | "startedAt" | "completedAt"
 
 const PRICE_MAX = 100_000_000
 const groupDigits = new Intl.NumberFormat("id-ID")
 const priceText = (price: number | null) => (price === null ? "" : groupDigits.format(price))
 
-// Real purchase and play dates, backfilled by hand. Saves on blur or Enter, like Play hours.
-function HistoryCard({ shelf, status, timeZone, save }: {
+// Purchase date and price, backfilled by hand. Saves on blur or Enter, like Play hours.
+function HistoryCard({ shelf, timeZone, save }: {
     shelf: ShelfFDetailProps
-    status: ShelfStatus
     timeZone: string
     save: (patch: UpdateShelfInput) => Promise<boolean>
 }) {
@@ -297,8 +292,6 @@ function HistoryCard({ shelf, status, timeZone, save }: {
     const toDay = (date: Date | null) => (date ? new Date(date).toLocaleDateString("en-CA", { timeZone }) : "")
     const server = {
         purchasedAt: toDay(shelf.purchasedAt),
-        startedAt: toDay(shelf.startedAt),
-        completedAt: toDay(shelf.completedAt),
         price: priceText(shelf.purchasePrice),
     }
 
@@ -321,12 +314,8 @@ function HistoryCard({ shelf, status, timeZone, save }: {
         startTransition(async () => setState((await save(patch)) ? "saved" : "idle"))
     }
 
-    const saveDate = (field: DateField) => {
-        const value = values[field]
-        if (value === server[field]) return
-        // started / last played feed the stats, so they can be corrected but not wiped
-        if (!value && field !== "purchasedAt") return set(field, server[field])
-        commit({ [field]: value || null })
+    const saveDate = () => {
+        if (values.purchasedAt !== server.purchasedAt) commit({ purchasedAt: values.purchasedAt || null })
     }
 
     const savePrice = () => {
@@ -344,36 +333,25 @@ function HistoryCard({ shelf, status, timeZone, save }: {
     const inputClass = "w-full min-w-0 border-b border-line-strong bg-transparent py-1 font-mono text-lg text-fg transition-colors focus:border-accent focus:outline-none"
     const labelClass = "text-xs font-semibold uppercase tracking-wider text-subtle"
 
-    const dates: { field: DateField; label: string; show: boolean }[] = [
-        { field: "purchasedAt", label: "Bought on", show: true },
-        { field: "startedAt", label: "Started", show: status !== "PLANNED" },
-        { field: "completedAt", label: "Last played", show: status === "COMPLETED" || status === "DROPPED" },
-    ]
-    const [bought, ...played] = dates
-
-    const dateInput = ({ field, label }: (typeof dates)[number]) => (
-        <div key={field} className="space-y-1">
-            <label htmlFor={field} className={labelClass}>{label}</label>
-            <input
-                id={field}
-                type="date"
-                value={values[field]}
-                onChange={(e) => set(field, e.target.value)}
-                onBlur={() => saveDate(field)}
-                onKeyDown={blurOnEnter}
-                className={inputClass}
-            />
-        </div>
-    )
-
     return (
         <Card className="p-6">
             <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted">History</h2>
+                <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted">Purchase</h2>
                 <SaveIndicator state={state} />
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {dateInput(bought)}
+            <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-1">
+                <div className="space-y-1">
+                    <label htmlFor="purchasedAt" className={labelClass}>Bought on</label>
+                    <input
+                        id="purchasedAt"
+                        type="date"
+                        value={values.purchasedAt}
+                        onChange={(e) => set("purchasedAt", e.target.value)}
+                        onBlur={saveDate}
+                        onKeyDown={blurOnEnter}
+                        className={inputClass}
+                    />
+                </div>
                 <div className="space-y-1">
                     <label htmlFor="purchasePrice" className={labelClass}>Price</label>
                     <div className="flex items-baseline gap-2">
@@ -391,9 +369,8 @@ function HistoryCard({ shelf, status, timeZone, save }: {
                         />
                     </div>
                 </div>
-                {played.filter((d) => d.show).map(dateInput)}
             </div>
-            <p className="mt-4 text-xs text-subtle">Fill in when you really bought and last played it; Stats and Year in Review use these dates.</p>
+            <p className="mt-4 text-xs text-subtle">When you bought it and what you paid; Stats and Year in Review use these.</p>
         </Card>
     )
 }

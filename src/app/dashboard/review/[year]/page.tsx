@@ -1,14 +1,14 @@
 import Image from "next/image"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft, CalendarCheck, Clock, Gamepad2, Play, Star, Trophy, Wallet } from "lucide-react"
+import { ArrowLeft, CalendarCheck, Clock, Gamepad2, ShoppingBag, Star, Trophy, Wallet } from "lucide-react"
 import { getSession } from "@/auth"
 import { getReviewYears, getYearInReview } from "@/services/shelf.service"
 import { getCroppedImageUrl } from "@/utils/image"
 import { formatIdr, formatIdrShort } from "@/utils/currency"
 import { getTimeZone } from "@/lib/timezone"
 import { Card, SectionHeading } from "@/components/ui/Card"
-import CompletionChart, { MONTH_LABELS } from "@/components/dashboard/CompletionChart"
+import PurchaseChart, { MONTH_LABELS } from "@/components/dashboard/PurchaseChart"
 
 type Props = { params: Promise<{ year: string }> }
 
@@ -30,14 +30,15 @@ export default async function YearInReviewPage({ params }: Props) {
 
     const formatDate = (date: Date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: tz })
 
+    // all but "Added to shelf" count the games bought this year
     const kpis = [
-        { label: "Completed", value: review.completed.length, icon: CalendarCheck },
+        { label: "Bought", value: review.bought.length, icon: ShoppingBag },
+        // smaller on phones so "12,3 jt" fits a half-width card
+        { label: "Spent", value: formatIdrShort(review.spent), title: formatIdr(review.spent), icon: Wallet, valueClass: "text-2xl md:text-4xl" },
+        { label: "Completed", value: review.completed, icon: CalendarCheck },
         { label: "Hours on them", value: review.hours, icon: Clock },
         { label: "Avg. rating", value: review.averageRating ? review.averageRating.toFixed(1) : "–", icon: Star },
-        { label: "Started", value: review.started, icon: Play },
         { label: "Added to shelf", value: review.added, icon: Gamepad2 },
-        // by purchase date; smaller on phones so "12,3 jt" fits a half-width card
-        { label: "Spent", value: formatIdrShort(review.spent), title: formatIdr(review.spent), icon: Wallet, valueClass: "text-2xl md:text-4xl" },
     ]
 
     return (
@@ -80,8 +81,8 @@ export default async function YearInReviewPage({ params }: Props) {
                 ))}
             </div>
 
-            <CompletionChart
-                title={`Finished in ${year}`}
+            <PurchaseChart
+                title={`Bought in ${year}`}
                 buckets={review.months.map((m) => ({ label: MONTH_LABELS[m.month], count: m.count }))}
             />
 
@@ -109,22 +110,23 @@ export default async function YearInReviewPage({ params }: Props) {
             )}
 
             <section className="space-y-4">
-                <SectionHeading title="Everything you finished" icon={CalendarCheck} />
-                {review.completed.length === 0 ? (
+                <SectionHeading title="Everything you bought" icon={ShoppingBag} />
+                {review.bought.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-line-strong py-12 text-center text-muted">
-                        Nothing completed in {year} yet.
+                        Nothing bought in {year} yet.
                     </p>
                 ) : (
                     <ol className="divide-y divide-line rounded-lg border border-line bg-surface">
-                        {review.completed.map((game) => (
+                        {review.bought.map((game) => (
                             <li key={game.id}>
                                 <Link href={`/shelf/${game.slug}`} className="flex items-center gap-4 p-3 transition-colors hover:bg-surface-2">
-                                    <span className="w-14 shrink-0 font-mono text-xs uppercase text-muted">{formatDate(game.completedAt!)}</span>
-                                    <div className="relative aspect-video w-20 shrink-0 overflow-hidden rounded border border-line">
+                                    <span className="w-14 shrink-0 font-mono text-xs uppercase text-muted">{formatDate(game.purchasedAt!)}</span>
+                                    {/* no room for the cover next to the price on phones */}
+                                    <div className="relative hidden aspect-video w-20 shrink-0 overflow-hidden rounded border border-line sm:block">
                                         {game.backgroundImage && <Image src={getCroppedImageUrl(game.backgroundImage, 200)} alt="" fill sizes="80px" className="object-cover" />}
                                     </div>
                                     <span className="flex-1 truncate font-medium text-fg">{game.title}</span>
-                                    <span className="font-mono text-xs text-muted">{game.rating ? `${game.rating}/5` : "–"} · {game.playtime ?? 0}h</span>
+                                    <span className="font-mono text-xs text-muted">{game.purchasePrice === null ? "–" : formatIdr(game.purchasePrice)}</span>
                                 </Link>
                             </li>
                         ))}

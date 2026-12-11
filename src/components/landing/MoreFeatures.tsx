@@ -5,7 +5,7 @@ const extras = [
     { icon: Dices, title: "Can't decide?", text: "Let the dice pick your next game from the backlog." },
     { icon: ListPlus, title: "Your own lists", text: "Group games however you like, from co-op nights to comfort games." },
     { icon: Globe, title: "Public profile", text: "Share your shelf and stats at your own link, or keep it private." },
-    { icon: Sparkles, title: "Year in review", text: "A recap of everything you finished, ready to share." },
+    { icon: Sparkles, title: "Year in review", text: "A recap of everything you bought that year, ready to share." },
     { icon: Download, title: "Your data", text: "Download your whole shelf as CSV or JSON whenever you want." },
 ]
 

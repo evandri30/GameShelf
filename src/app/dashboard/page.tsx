@@ -2,9 +2,9 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { getSession } from '@/auth'
-import { getCompletionsByMonth, getDashboardData, getReviewYears } from '@/services/shelf.service'
+import { getDashboardData, getPurchasesByMonth, getReviewYears } from '@/services/shelf.service'
 import DashboardStats from '@/components/dashboard/DashboardStats'
-import CompletionChart, { MONTH_LABELS } from '@/components/dashboard/CompletionChart'
+import PurchaseChart, { MONTH_LABELS } from '@/components/dashboard/PurchaseChart'
 import { buttonClass } from '@/components/ui/Button'
 import { getTimeZone, zonedParts } from '@/lib/timezone'
 
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     const tz = await getTimeZone()
     const [data, months, reviewYears] = await Promise.all([
         getDashboardData(session.user.id),
-        getCompletionsByMonth(session.user.id, tz),
+        getPurchasesByMonth(session.user.id, tz),
         getReviewYears(session.user.id, tz),
     ])
 
@@ -32,7 +32,7 @@ export default async function DashboardPage() {
         )
     }
 
-    // newest year with a finished game, falling back to this year
+    // newest year with a bought game, falling back to this year
     const reviewYear = reviewYears[0] ?? zonedParts(new Date(), tz).year
 
     return (
@@ -49,8 +49,8 @@ export default async function DashboardPage() {
 
             <DashboardStats data={data} spent={data.totalSpent} />
 
-            <CompletionChart
-                title="Finished, last 12 months"
+            <PurchaseChart
+                title="Bought, last 12 months"
                 buckets={months.map((m) => ({
                     // show the year under January so the timeline stays readable
                     label: m.month === 0 ? `${MONTH_LABELS[0]} '${String(m.year).slice(2)}` : MONTH_LABELS[m.month],
