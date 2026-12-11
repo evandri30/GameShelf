@@ -17,7 +17,7 @@ export const faqData: FaqItemProps[] = [
         id: 3,
         question: "Can friends see my shelf?",
         answer:
-            "Only if you want them to. Turn on your public profile in Stats and you get your own link with your shelf, stats and lists. Your notes always stay private."
+            "Only if you want them to. Turn on your public profile on your Profile page and you get your own link with your shelf, stats and lists. Your notes always stay private."
     },
     {
         id: 4,
@@ -29,6 +29,6 @@ export const faqData: FaqItemProps[] = [
         id: 5,
         question: "Can I take my data with me?",
         answer:
-            "Yes. On the Stats page you can download your whole shelf as a CSV or JSON file at any time."
+            "Yes. On your Profile page you can download your whole shelf as a CSV or JSON file at any time."
     }
 ];

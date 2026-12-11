@@ -142,7 +142,14 @@ export async function createList(input: { name: string; description?: string | n
     const result = ListSchema.safeParse(input)
     if (!result.success) return { ok: false, error: result.error.issues[0]?.message ?? 'Invalid input' }
 
-    const { id } = await createUserList(userId, result.data.name, result.data.description || null)
+    let id: string
+    try {
+        ({ id } = await createUserList(userId, result.data.name, result.data.description || null))
+    } catch (error) {
+        console.error(error)
+        return { ok: false, error: 'Failed to create the list' }
+    }
+
     revalidateShelfViews()
     return { ok: true, data: { id } }
 }
@@ -158,7 +165,8 @@ export async function updateList(listId: string, input: { name: string; descript
         await updateUserList(userId, listId, { name: result.data.name, description: result.data.description || null })
     } catch (error) {
         if (isPrismaError(error, 'P2025')) return { ok: false, error: 'List not found' }
-        throw error
+        console.error(error)
+        return { ok: false, error: 'Failed to update the list' }
     }
 
     revalidateShelfViews()
@@ -173,7 +181,8 @@ export async function deleteList(listId: string): Promise<ActionResult> {
         await deleteUserList(userId, listId)
     } catch (error) {
         if (isPrismaError(error, 'P2025')) return { ok: false, error: 'List not found' }
-        throw error
+        console.error(error)
+        return { ok: false, error: 'Failed to delete the list' }
     }
 
     revalidateShelfViews()
@@ -184,7 +193,12 @@ export async function toggleListItem(listId: string, shelfId: string, member: bo
     const userId = await requireUserId()
     if (!userId) return { ok: false, error: 'Please log in first' }
 
-    if (!(await setListMembership(userId, listId, shelfId, member))) return { ok: false, error: 'List or game not found' }
+    try {
+        if (!(await setListMembership(userId, listId, shelfId, member))) return { ok: false, error: 'List or game not found' }
+    } catch (error) {
+        console.error(error)
+        return { ok: false, error: 'Failed to update the list' }
+    }
 
     revalidateShelfViews()
     return { ok: true }

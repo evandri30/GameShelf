@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, resetRateLimit } from "@/lib/rate-limit"
-import { generateUniqueUsername } from "@/services/user.service"
+import { generateUniqueUsername, verifyLogin } from "@/services/user.service"
 import { makeUser, resetDb } from "../helpers/db"
 
 beforeEach(async () => {
@@ -60,5 +60,33 @@ describe("generateUniqueUsername", () => {
     it("adds a numeric suffix when the base is taken", async () => {
         await makeUser({ username: "evanridho" })
         expect(await generateUniqueUsername("Evan Ridho")).toMatch(/^evanridho-\d{4}$/)
+    })
+})
+
+describe("verifyLogin", () => {
+    const from = (ip: string) => new Headers({ "x-forwarded-for": ip })
+    const right = { email: "evan@test.dev", password: "Secret123" }
+    const wrong = { ...right, password: "Wrong1234" }
+
+    beforeEach(async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        await makeUser(right)
+    })
+
+    it("logs in whatever the email's letter case", async () => {
+        expect(await verifyLogin({ ...right, email: "Evan@TEST.dev" }, from("10.0.0.1"))).toMatchObject({ email: "evan@test.dev" })
+    })
+
+    it("refuses a wrong password, and after 5 tries even the right one from that network", async () => {
+        for (let i = 0; i < 5; i++) expect(await verifyLogin(wrong, from("10.0.0.1"))).toBeNull()
+        expect(await verifyLogin(right, from("10.0.0.1"))).toBe("rate_limited")
+        // the owner on another network is not locked out
+        expect(await verifyLogin(right, from("10.0.0.2"))).toMatchObject({ email: "evan@test.dev" })
+    })
+
+    it("clears the account's failed tries after a good login", async () => {
+        for (let i = 0; i < 4; i++) await verifyLogin(wrong, from("10.0.0.1"))
+        expect(await verifyLogin(right, from("10.0.0.1"))).toMatchObject({ email: "evan@test.dev" })
+        for (let i = 0; i < 5; i++) expect(await verifyLogin(wrong, from("10.0.0.1"))).toBeNull()
     })
 })

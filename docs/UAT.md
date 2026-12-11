@@ -96,9 +96,9 @@ Login sebagai User A.
 | SHF-08 | Cari di shelf | Ketik sebagian judul di "Search your shelf..." | Hanya game yang cocok tampil; tekan `Esc` mengosongkan pencarian | ✅ |  |
 | SHF-09 | Cari tanpa hasil | Ketik `zzzz` | Pesan "No games matching "zzzz"." | ✅ |  |
 | SHF-10 | Sort shelf | Coba semua: Recently added, Recently updated, Highest rated, Most played, Title A–Z | Urutan sesuai pilihan | ✅ | Lebih jelas setelah SHF-13/14 |
-| SHF-11 | Ubah status → Playing | Buka game Planned di `/shelf/<slug>` → klik Playing | Toast "Moved to Playing", timeline "Started" terisi tanggal hari ini | ✅ |  |
-| SHF-12 | Ubah status → Completed | Klik Completed | "Finished" terisi hari ini, "Started" tetap tanggal awal | ✅ |  |
-| SHF-13 | Ubah status → Dropped / Planned | Klik Dropped, lalu Planned | Tanggal "Finished" kosong lagi | ✅ |  |
+| SHF-11 | Ubah status → Playing | Buka game Planned di `/shelf/<slug>` → klik Playing | Toast "Moved to Playing", game keluar dari antrean Up Next | | Tanggal "Started"/"Finished" sudah dihapus (migrasi `20261211000000_drop_shelf_play_dates`); belum dites ulang |
+| SHF-12 | Ubah status → Completed | Klik Completed | Toast "Moved to Completed", timeline cuma "Added" (dan "Bought" kalau diisi) | | Belum dites ulang |
+| SHF-13 | Ubah status → Dropped / Planned | Klik Dropped, lalu Planned | Game masuk lagi di urutan terakhir antrean Up Next | | Belum dites ulang |
 | SHF-14 | Rating | Klik bintang 4 → refresh; klik bintang yang sama lagi untuk hapus rating | Rating tersimpan setelah refresh; bisa dikosongkan | ✅ |  |
 | SHF-15 | Play hours | Isi `25` → tekan Enter → refresh | Tersimpan 25 jam | ✅ |  |
 | SHF-16 | Play hours tidak valid | Isi `2.5` lalu klik di luar field | Toast "Play hours must be a whole number", nilai kembali ke sebelumnya | ✅ |  |
@@ -169,7 +169,7 @@ Login sebagai User A → buka `/profile`.
 | PRF-07 | Upload avatar | Upload PNG/JPG → crop → simpan | Toast "Photo updated", foto tampil di navbar & profile | ✅ | Tidak ada langkah crop, foto otomatis di-crop tengah. Perlu update dokumen |
 | PRF-08 | Upload file palsu | Upload file `.txt` yang di-rename `.png` | Ditolak ("Couldn't read that image" / "Pick a PNG, JPG or WebP image"), foto lama tetap | ✅ | Toast "Couldn't read that image", foto lama tetap |
 | PRF-09 | Hapus avatar | Klik hapus foto | Toast "Photo removed", kembali ke inisial nama | ✅ |  |
-| PRF-10 | Export CSV | Klik export CSV | File `gameshelf-YYYY-MM-DD.csv` terunduh; buka di Excel: kolom title, slug, rawgId, status, rating, playtime, caption, startedAt, completedAt, createdAt, updatedAt; karakter non-Latin tampil benar | ✅ | Ada BOM UTF-8, kolom lengkap, 日本語 benar. Dicek di file, belum dibuka di Excel |
+| PRF-10 | Export CSV | Klik export CSV | File `gameshelf-YYYY-MM-DD.csv` terunduh; buka di Excel: kolom title, slug, rawgId, status, rating, playtime, caption, purchasedAt, purchasePrice, createdAt, updatedAt; karakter non-Latin tampil benar | | Daftar kolom diupdate setelah startedAt/completedAt dihapus; belum dites ulang |
 | PRF-11 | CSV aman dari formula | Isi catatan satu game dengan `=1+1`, export CSV, buka di Excel | Sel tampil sebagai teks `'=1+1`, **bukan** dihitung jadi `2` | ✅ | Sel jadi `'=1+1` (juga `@`). Dicek di file, belum dibuka di Excel |
 | PRF-12 | Export JSON | Klik export JSON | File `.json` terunduh, berisi semua game di shelf | ✅ |  |
 | PRF-13 | Ganti password — password lama salah | Isi password lama salah + password baru valid | "Current password is wrong" | ✅ |  |

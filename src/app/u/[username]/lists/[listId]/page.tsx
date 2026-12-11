@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { getSession } from "@/auth"
-import { getPublicProfile } from "@/services/user.service"
+import { getPublicOwner } from "@/services/user.service"
 import { getUserList } from "@/services/list.service"
 import PublicGameCard from "@/components/profile/PublicGameCard"
 
@@ -12,7 +12,7 @@ export default async function PublicListPage({ params }: Props) {
     const { username, listId } = await params
     // session first: its connection() marks the render as request-time before Prisma runs
     const session = await getSession()
-    const profile = await getPublicProfile(username)
+    const profile = await getPublicOwner(username)
 
     if (!profile || (!profile.isPublic && session?.user?.id !== profile.id)) notFound()
 

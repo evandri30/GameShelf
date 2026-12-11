@@ -1,8 +1,8 @@
 import { cache } from 'react'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
-
-export { USERNAME_PATTERN } from '@/schemas/profile.schema'
+import { clientIp, rateLimit, resetRateLimit } from '@/lib/rate-limit'
+import { LoginSchema } from '@/schemas/auth.schema'
 
 // "Evan Ridho" / "evan.ridho@mail.com" -> "evanridho"
 export function usernameBase(source: string) {
@@ -84,6 +84,40 @@ export async function changeUserPassword(userId: string, current: string, next: 
     return 'changed'
 }
 
+const LOGIN_WINDOW_MS = 15 * 60 * 1000
+
+// The login check behind Auth.js: the user, null for a wrong email or password, or 'rate_limited'
+export async function verifyLogin(credentials: unknown, headers: Headers) {
+    const result = LoginSchema.safeParse(credentials)
+    if (!result.success) return null
+
+    const { password } = result.data
+    const email = result.data.email.trim().toLowerCase()
+    const ip = clientIp(headers)
+    // per account *and* network, so a stranger's wrong guesses can't lock the owner out
+    const emailKey = `login:email:${email}:${ip}`
+
+    // slow down password guessing: 20 tries per network and 5 per account every 15 minutes
+    const [byIp, byEmail] = await Promise.all([
+        rateLimit(`login:ip:${ip}`, 20, LOGIN_WINDOW_MS),
+        rateLimit(emailKey, 5, LOGIN_WINDOW_MS),
+    ])
+    if (!byIp.ok || !byEmail.ok) return 'rate_limited' as const
+
+    try {
+        // case-insensitive, so "Me@x.com" and "me@x.com" are the same account
+        const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } })
+        if (!user?.password || !(await bcrypt.compare(password, user.password))) return null
+
+        // a successful login clears the account's failed attempts
+        await resetRateLimit(emailKey)
+        return { id: user.id, email: user.email, name: user.name, tokenVersion: user.tokenVersion }
+    } catch (error) {
+        console.error('Auth error:', error)
+        return null
+    }
+}
+
 // False once the password changed after this session was issued, or the account is gone
 export async function isSessionCurrent(userId: string, tokenVersion: number) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { tokenVersion: true } })
@@ -98,6 +132,11 @@ export async function deleteUserAccount(userId: string, password: string): Promi
 
     await prisma.user.delete({ where: { id: userId } })
     return 'deleted'
+}
+
+// Only the owner of /u/<username>, for pages that don't need the whole shelf
+export async function getPublicOwner(username: string) {
+    return prisma.user.findUnique({ where: { username }, select: { id: true, name: true, username: true, isPublic: true } })
 }
 
 // Everything the public profile page needs; notes (caption) are private and never selected

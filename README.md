@@ -13,7 +13,6 @@ A personal game tracker. Find games from the [RAWG](https://rawg.io) database, p
 **Your shelf**
 - Add a game with one click and give it a status: **Planned**, **Playing**, **Completed** or **Dropped**
 - Rate it (1–5 stars), log your playtime and write private notes
-- Start and finish dates are filled in for you when the status changes
 - **Backlog**: drag your planned games into the order you want to play them. "Up Next" shows the top of the queue, and "What should I play?" picks a random one for you
 - **Lists**: group games into your own collections, like "Couch co-op" or "Best soundtracks"
 
@@ -94,7 +93,6 @@ cp .env.example .env
 | `DATABASE_URL` | Your PostgreSQL connection string, e.g. `postgresql://postgres:password@localhost:5432/gameshelf` |
 | `AUTH_SECRET` | Random secret used to sign login sessions. Generate one with `npx auth secret` |
 | `RAWG_API_KEY` | Your RAWG API key |
-| `AUTH_TRUST_HOST` | Set to `true` when self-hosting with `next start` (not needed on Vercel) |
 
 > Never commit your `.env` file. It's already in `.gitignore`.
 

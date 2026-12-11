@@ -226,6 +226,12 @@ describe("lists", () => {
         expect(await deleteList("missing")).toEqual({ ok: false, error: "List not found" })
         expect(await toggleListItem("missing", "missing", true)).toEqual({ ok: false, error: "List or game not found" })
     })
+
+    // a thrown action error would replace the page with the error screen instead of a toast
+    it("reports a database failure instead of throwing", async () => {
+        vi.spyOn(prisma.shelfList, "create").mockRejectedValueOnce(new Error("connection lost"))
+        expect(await createList({ name: "Couch co-op" })).toEqual({ ok: false, error: "Failed to create the list" })
+    })
 })
 
 describe("updateProfile", () => {

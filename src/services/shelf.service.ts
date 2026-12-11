@@ -135,16 +135,12 @@ export async function getBacklog(userId: string) {
     })
 }
 
-// ids is the full new order of the user's planned games
+// ids is the full new order of the user's planned games; one statement instead of one UPDATE per game
 export async function reorderUserBacklog(userId: string, ids: string[]) {
-    await prisma.$transaction(
-        ids.map((id, index) =>
-            prisma.shelf.updateMany({
-                where: { id, userId, status: 'PLANNED' },
-                data: { backlogPosition: index + 1 }
-            })
-        )
-    )
+    await prisma.$executeRaw`
+        UPDATE "Shelf" s SET "backlogPosition" = o.pos
+        FROM unnest(${ids}::text[]) WITH ORDINALITY AS o(id, pos)
+        WHERE s."id" = o.id AND s."userId" = ${userId} AND s."status" = 'PLANNED'`
 }
 
 // ---- Purchases & Year in Review ----

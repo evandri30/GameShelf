@@ -296,13 +296,6 @@ function HistoryCard({ shelf, timeZone, save }: {
     }
 
     const [values, setValues] = useState(server)
-    // a status change or save re-renders with new dates from the server: take those, but leave fields that didn't change alone
-    const [prevServer, setPrevServer] = useState(server)
-    const changed = (Object.keys(server) as (keyof typeof server)[]).filter((k) => server[k] !== prevServer[k])
-    if (changed.length) {
-        setPrevServer(server)
-        setValues({ ...values, ...Object.fromEntries(changed.map((k) => [k, server[k]])) })
-    }
 
     const set = (key: keyof typeof server, value: string) => {
         setValues((v) => ({ ...v, [key]: value }))

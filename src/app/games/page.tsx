@@ -1,4 +1,3 @@
-import { after } from "next/server"
 import { getGenres, getParentPlatforms, listGames } from "@/lib/rawg"
 import { getSession } from "@/auth"
 import { getUserShelfIndex, type ShelfIndex } from "@/services/shelf.service"
@@ -44,13 +43,6 @@ export default async function GamePage({ searchParams }: PageProps) {
 
     const showGoty = !query.search && !hasFilters && query.page === 1
     const totalPages = Math.ceil(data.count / 20);
-
-    // Warm the cache for the next pages the pagination links to, after the response is sent
-    after(() => Promise.allSettled(
-        [1, 2].map((d) => query.page! + d)
-            .filter((page) => page <= totalPages)
-            .map((page) => listGames({ ...query, page }))
-    ))
 
     const heading = query.search ? `Results for "${query.search}"` : hasFilters ? "Filtered games" : "Popular right now"
 
