@@ -9,12 +9,12 @@ export type ShelfProps = {
     status: ShelfStatus;
     backgroundImage: string | null;
     rating: number | null;
-    caption: string | null;
     playtime: number | null;
     updatedAt: Date;
 }
 
 export type ShelfFDetailProps = ShelfProps & {
+    caption: string | null;
     rawgId: number;
     purchasedAt: Date | null;
     purchasePrice: number | null;

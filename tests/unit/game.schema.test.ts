@@ -56,6 +56,11 @@ describe("GameDetailSchema", () => {
         expect(GameDetailSchema.parse({ ...detail, website: "" }).website).toBeNull()
     })
 
+    it("keeps only web links as the website, since it ends up in an href", () => {
+        expect(GameDetailSchema.parse({ ...detail, website: "javascript:alert(1)" }).website).toBeNull()
+        expect(GameDetailSchema.parse({ ...detail, website: "data:text/html,hi" }).website).toBeNull()
+    })
+
     it("falls back to null for a store with a broken domain", () => {
         const parsed = GameDetailSchema.parse({ ...detail, stores: [{ store: { id: 1, name: "Steam", domain: 42 } }] })
         expect(parsed.stores[0].store.domain).toBeNull()

@@ -69,7 +69,8 @@ export const GameDetailSchema = z.object({
         name: z.string(),
         slug: z.string()
     })).nullable().transform(val => val ?? []),
-    website: z.url().nullable().catch(null),
+    // RAWG is community-edited and this ends up in an href: web links only
+    website: z.url({ protocol: /^https?$/ }).nullable().catch(null),
     stores: z.array(z.object({
         store: z.object({
             id: z.number(),

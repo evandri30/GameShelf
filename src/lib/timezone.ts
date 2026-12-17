@@ -3,19 +3,19 @@ import { cookies } from "next/headers"
 // Set by components/TimeZoneCookie.tsx from the browser's Intl settings
 export const TIME_ZONE_COOKIE = "tz"
 
-export function isValidTimeZone(tz: string) {
+// The zone's standard spelling, or UTC for junk. Intl takes any letter case ("aSiA/jAkArTa") and
+// partsIn keeps one formatter per name, so only standard names may reach it
+export function canonicalTimeZone(tz: string | undefined) {
     try {
-        new Intl.DateTimeFormat("en", { timeZone: tz })
-        return true
+        return tz ? new Intl.DateTimeFormat("en", { timeZone: tz }).resolvedOptions().timeZone : "UTC"
     } catch {
-        return false
+        return "UTC"
     }
 }
 
 // The viewer's IANA zone, e.g. "Asia/Jakarta"; UTC until the browser has reported it
 export async function getTimeZone() {
-    const tz = (await cookies()).get(TIME_ZONE_COOKIE)?.value
-    return tz && isValidTimeZone(tz) ? tz : "UTC"
+    return canonicalTimeZone((await cookies()).get(TIME_ZONE_COOKIE)?.value)
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>()

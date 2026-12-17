@@ -18,6 +18,12 @@ async function visit(url: string, cookieName?: string) {
 describe("proxy", () => {
     it("sends signed-out visitors of a private page to the landing page", async () => {
         expect(await visit("https://gameshelf.test/shelf")).toBe("https://gameshelf.test/")
+        expect(await visit("https://gameshelf.test/games")).toBe("https://gameshelf.test/")
+    })
+
+    // public profiles link their games here
+    it("lets signed-out visitors open a single game", async () => {
+        expect(await visit("https://gameshelf.test/games/portal-2")).toBeNull()
     })
 
     // Regression: on HTTPS the session cookie carries the __Secure- prefix and was not recognised

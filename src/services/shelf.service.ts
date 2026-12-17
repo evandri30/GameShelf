@@ -15,7 +15,6 @@ export async function getUserShelf(userId: string) {
             status: true,
             backgroundImage: true,
             rating: true,
-            caption: true,
             playtime: true,
             updatedAt: true
         }

@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
-import { prisma } from '@/lib/prisma'
-import { Prisma } from '@/generated/prisma/client'
+import { isPrismaError, prisma } from '@/lib/prisma'
 import bcrypt from "bcryptjs";
 import { RegisterSchema } from "@/schemas/auth.schema"
 import { generateUniqueUsername } from "@/services/user.service"
 import { clientIp, rateLimit } from "@/lib/rate-limit"
-
-const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"
 
 const emailTaken = async (email: string) => !!(await prisma.user.findUnique({ where: { email }, select: { id: true } }))
 
@@ -34,15 +31,11 @@ export async function POST(req: Request) {
         }
 
         const { name, password } = result.data
-        // stored lowercase and compared case-insensitively, so one address can't make two accounts
+        // stored lowercase, so one address can't make two accounts
         const email = result.data.email.trim().toLowerCase()
         emailForConflict = email
 
-        const existingUser = await prisma.user.findFirst({
-            where: { email: { equals: email, mode: "insensitive" } }
-        })
-
-        if (existingUser) {
+        if (await emailTaken(email)) {
             return NextResponse.json(
                 { error: "Email already exists" },
                 { status: 400 }
@@ -62,7 +55,7 @@ export async function POST(req: Request) {
         })
         // a same-name sign-up at the same moment can take the picked username first: pick again, once
         const user = await create().catch(async (error) => {
-            if (isUniqueViolation(error) && !(await emailTaken(email))) return create()
+            if (isPrismaError(error, "P2002") && !(await emailTaken(email))) return create()
             throw error
         })
 
@@ -73,7 +66,7 @@ export async function POST(req: Request) {
 
     } catch (error) {
         // two sign-ups with the same email can both pass the check above; the unique index stops the second
-        if (isUniqueViolation(error) && emailForConflict && await emailTaken(emailForConflict)) {
+        if (isPrismaError(error, "P2002") && emailForConflict && await emailTaken(emailForConflict)) {
             return NextResponse.json({ error: "Email already exists" }, { status: 400 })
         }
         console.error("Register Error: ", error)

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // 'use cache' is just a string outside Next; its helpers need a Next request to run
-vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }))
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }))
 
 // the Postgres layer has its own integration test; here it just runs the load
 const { withRawgCache } = vi.hoisted(() => ({ withRawgCache: vi.fn((_key: string, load: () => Promise<unknown>) => load()) }))

@@ -1,8 +1,8 @@
 'use server'
 
 import { refresh, revalidatePath } from 'next/cache'
-import { auth } from '@/auth'
-import { Prisma } from '@/generated/prisma/client'
+import { requireUserId } from '@/lib/session'
+import { isPrismaError } from '@/lib/prisma'
 import { AVATAR_MAX_BYTES, AVATAR_TYPES, ChangePasswordSchema, DeleteAccountSchema, ProfileSettingsSchema } from '@/schemas/profile.schema'
 import { changeUserPassword, deleteUserAccount, removeUserAvatar, setUserAvatar, updateProfileSettings } from '@/services/user.service'
 import { rateLimit, resetRateLimit } from '@/lib/rate-limit'
@@ -16,8 +16,7 @@ function revalidateProfileViews() {
 }
 
 export async function updateProfile(input: { name?: string; username?: string; isPublic?: boolean }): Promise<ActionResult<{ name: string | null; username: string; isPublic: boolean }>> {
-    const session = await auth()
-    const userId = session?.user?.id
+    const userId = await requireUserId()
     if (!userId) return { ok: false, error: 'Please log in first' }
 
     const result = ProfileSettingsSchema.safeParse(input)
@@ -28,7 +27,7 @@ export async function updateProfile(input: { name?: string; username?: string; i
         revalidateProfileViews()
         return { ok: true, data: profile }
     } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isPrismaError(error, 'P2002')) {
             return { ok: false, error: 'That username is taken' }
         }
         console.error(error)
@@ -45,8 +44,7 @@ function matchesType(bytes: Uint8Array, type: string) {
 }
 
 export async function uploadAvatar(formData: FormData): Promise<ActionResult<{ image: string }>> {
-    const session = await auth()
-    const userId = session?.user?.id
+    const userId = await requireUserId()
     if (!userId) return { ok: false, error: 'Please log in first' }
 
     const file = formData.get('avatar')
@@ -72,8 +70,7 @@ export async function uploadAvatar(formData: FormData): Promise<ActionResult<{ i
 }
 
 export async function removeAvatar(): Promise<ActionResult> {
-    const session = await auth()
-    const userId = session?.user?.id
+    const userId = await requireUserId()
     if (!userId) return { ok: false, error: 'Please log in first' }
 
     try {
@@ -87,8 +84,7 @@ export async function removeAvatar(): Promise<ActionResult> {
 }
 
 export async function changePassword(input: { currentPassword: string; newPassword: string }): Promise<ActionResult> {
-    const session = await auth()
-    const userId = session?.user?.id
+    const userId = await requireUserId()
     if (!userId) return { ok: false, error: 'Please log in first' }
 
     const result = ChangePasswordSchema.safeParse(input)
@@ -113,8 +109,7 @@ export async function changePassword(input: { currentPassword: string; newPasswo
 }
 
 export async function deleteAccount(input: { password: string }): Promise<ActionResult> {
-    const session = await auth()
-    const userId = session?.user?.id
+    const userId = await requireUserId()
     if (!userId) return { ok: false, error: 'Please log in first' }
 
     const result = DeleteAccountSchema.safeParse(input)

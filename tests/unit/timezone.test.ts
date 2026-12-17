@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isValidTimeZone, zonedParts, zonedStartOfDay, zonedStartOfMonth } from "@/lib/timezone"
+import { canonicalTimeZone, zonedParts, zonedStartOfDay, zonedStartOfMonth } from "@/lib/timezone"
 
 describe("zonedParts", () => {
     it("reads the calendar month in the given zone", () => {
@@ -39,9 +39,16 @@ describe("zonedStartOfDay", () => {
     })
 })
 
-describe("isValidTimeZone", () => {
-    it("accepts IANA zones and rejects junk", () => {
-        expect(isValidTimeZone("Asia/Jakarta")).toBe(true)
-        expect(isValidTimeZone("Mars/Olympus")).toBe(false)
+describe("canonicalTimeZone", () => {
+    it("keeps IANA zones and turns junk or nothing into UTC", () => {
+        expect(canonicalTimeZone("Asia/Jakarta")).toBe("Asia/Jakarta")
+        expect(canonicalTimeZone("Mars/Olympus")).toBe("UTC")
+        expect(canonicalTimeZone(undefined)).toBe("UTC")
+    })
+
+    // Regression: every spelling of a zone used to keep its own formatter in memory, forever
+    it("gives one spelling whatever the letter case", () => {
+        expect(canonicalTimeZone("aSiA/jAkArTa")).toBe("Asia/Jakarta")
+        expect(canonicalTimeZone("etc/gmt+5")).toBe("Etc/GMT+5")
     })
 })

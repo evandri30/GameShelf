@@ -58,7 +58,7 @@ Teks dalam tanda kutip (mis. "Email already exists") adalah teks persis yang mun
 
 | ID | Skenario | Langkah | Hasil yang diharapkan | Status | Catatan |
 | --- | --- | --- | --- | --- | --- |
-| GRD-01 | Tamu buka halaman privat | Tamu (incognito, belum login) buka satu per satu: `/games`, `/shelf`, `/shelf/backlog`, `/shelf/lists`, `/profile`, `/dashboard`, `/dashboard/review/2026` | Semua diarahkan ke landing page `/` | ✅ |  |
+| GRD-01 | Tamu buka halaman privat | Tamu (incognito, belum login) buka satu per satu: `/games` (halaman satu game `/games/<slug>` sengaja terbuka, lihat PUB-12), `/shelf`, `/shelf/backlog`, `/shelf/lists`, `/profile`, `/dashboard`, `/dashboard/review/2026` | Semua diarahkan ke landing page `/` | ✅ |  |
 | GRD-02 | User login buka landing | User A buka `/` | Langsung diarahkan ke `/games` | ✅ |  |
 | GRD-03 | Tamu lihat landing page | Tamu buka `/` | Landing page tampil lengkap (Hero, How it works, FAQ, CTA, Footer), tombol daftar/login mengarah ke `/auth` | ✅ |  |
 | GRD-04 | Export tanpa login | Tamu buka `/api/export` | Respons 401 `{"error":"Please log in first"}` | ✅ |  |
@@ -193,6 +193,7 @@ Login sebagai User A → buka `/profile`.
 | PUB-09 | Ganti username | Ganti username User A, buka link lama | Username lama → not found, username baru → tampil | ✅ |  |
 | PUB-10 | Jadikan privat lagi | Matikan public profile | Tamu → not found lagi | ✅ |  |
 | PUB-11 | Username tidak ada | Buka `/u/tidak-ada-orangnya` | Not found | ✅ |  |
+| PUB-12 | Klik game di profil publik | Tamu (belum login) buka profil publik User A, klik salah satu game | Halaman game `/games/<slug>` tampil (tidak dilempar ke landing page). Tombol tambah ke shelf minta login | | Baru: dulu tamu diarahkan ke `/`; belum dites |
 
 ### 3.10 Hapus akun
 

@@ -14,8 +14,9 @@ export async function proxy(req: NextRequest) {
         return NextResponse.redirect(new URL("/games", req.url))
     }
 
-    // signed out: private pages go to the landing page (shared stats links stay open)
-    if (!token && (pathname.startsWith("/games") || pathname.startsWith("/shelf") || pathname.startsWith("/profile") || (pathname.startsWith("/dashboard") && !pathname.startsWith("/dashboard/share")))) {
+    // signed out: private pages go to the landing page. Shared stats links and single game pages stay open,
+    // so the games on a public profile can be clicked
+    if (!token && (pathname === "/games" || pathname.startsWith("/shelf") || pathname.startsWith("/profile") || (pathname.startsWith("/dashboard") && !pathname.startsWith("/dashboard/share")))) {
         return NextResponse.redirect(new URL("/", req.url))
     }
 

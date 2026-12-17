@@ -105,8 +105,8 @@ export async function verifyLogin(credentials: unknown, headers: Headers) {
     if (!byIp.ok || !byEmail.ok) return 'rate_limited' as const
 
     try {
-        // case-insensitive, so "Me@x.com" and "me@x.com" are the same account
-        const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } })
+        // emails are stored lowercase, so "Me@x.com" and "me@x.com" are the same account
+        const user = await prisma.user.findUnique({ where: { email } })
         if (!user?.password || !(await bcrypt.compare(password, user.password))) return null
 
         // a successful login clears the account's failed attempts

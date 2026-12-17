@@ -1,8 +1,8 @@
 'use server'
 
 import { refresh, revalidatePath } from 'next/cache'
-import { auth } from '@/auth'
-import { Prisma } from '@/generated/prisma/client'
+import { requireUserId } from '@/lib/session'
+import { isPrismaError } from '@/lib/prisma'
 import { createUserShelf, deleteUserShelf, editUserShelf, reorderUserBacklog } from '@/services/shelf.service'
 import { getGameBySlug } from '@/lib/rawg'
 import { isRawgMediaUrl } from '@/utils/image'
@@ -14,11 +14,6 @@ import type { CreateShelfInput, UpdateShelfInput } from '@/types'
 
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
-async function requireUserId() {
-    const session = await auth()
-    return session?.user?.id ?? null
-}
-
 // Shelf data feeds the shelf pages, Discover's "in shelf" badges, the stats and the public profile.
 // /games is left out on purpose: revalidatePath also drops every 'use cache' entry rendered under it,
 // which would throw away the cached RAWG responses. Its shelf badges are uncached, so refresh() is enough.
@@ -27,10 +22,6 @@ function revalidateShelfViews() {
     revalidatePath('/dashboard', 'layout')
     revalidatePath('/u', 'layout')
     refresh()
-}
-
-function isPrismaError(error: unknown, code: string) {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
 }
 
 export async function addToShelf(input: CreateShelfInput): Promise<ActionResult<{ id: string }>> {

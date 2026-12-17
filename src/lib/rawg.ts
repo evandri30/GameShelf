@@ -1,6 +1,6 @@
 import type { GameDetailProps, GameResponseProps } from "@/types";
 import { GameDetailSchema, GameResponseSchema } from "@/schemas/game.schema"
-import { cacheLife, cacheTag } from "next/cache"
+import { cacheLife } from "next/cache"
 import dns from "node:dns"
 import sanitizeHtml from "sanitize-html"
 import { z } from "zod"
@@ -63,7 +63,6 @@ async function rawgFetch(path: string, params: Record<string, string | number> =
 export async function listGames(query: DiscoverQuery = {}, pageSize: number = 20): Promise<GameResponseProps> {
     'use cache'
     cacheLife('hours')
-    cacheTag('rawg-games')
 
     const params: Record<string, string | number> = { page: query.page ?? 1, page_size: pageSize }
     if (query.search) params.search = query.search
@@ -102,7 +101,6 @@ export async function getParentPlatforms() {
 export async function getGameBySlug(slug: string): Promise<GameDetailProps | null> {
     'use cache'
     cacheLife('days')
-    cacheTag('rawg-games', `rawg-game-${slug}`)
 
     // Errors lose their class crossing the cache boundary, so resolve the 404 in here
     return cachedRawg(`/games/${encodeURIComponent(slug)}`, {}, (data) => {
