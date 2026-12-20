@@ -48,6 +48,14 @@ describe("UpdateShelfSchema", () => {
         expect(UpdateShelfSchema.safeParse({ playtime: 100000 }).error?.issues[0].message).toBe("Playtime is too large")
     })
 
+    it.each(["PC", "PLAYSTATION", "XBOX", "NINTENDO", "MOBILE", null])("accepts platform %j", (platform) => {
+        expect(UpdateShelfSchema.safeParse({ platform }).success).toBe(true)
+    })
+
+    it("rejects an unknown platform with a readable message", () => {
+        expect(UpdateShelfSchema.safeParse({ platform: "SEGA" }).error?.issues[0].message).toBe("Invalid Platform")
+    })
+
     it("caps the caption at 1000 characters", () => {
         expect(UpdateShelfSchema.safeParse({ caption: "x".repeat(1000) }).success).toBe(true)
         expect(UpdateShelfSchema.safeParse({ caption: "x".repeat(1001) }).error?.issues[0].message).toBe("Caption is too long")

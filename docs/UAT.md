@@ -107,6 +107,8 @@ Login sebagai User A.
 | SHF-19 | Batas catatan | Paste teks > 1000 karakter | Terpotong di 1000, counter "1000/1000" | ✅ |  |
 | SHF-20 | Hapus game | Di `/shelf`, hapus satu game lewat kartunya (konfirmasi dialog) | Toast "Game removed from shelf", game hilang dari `/shelf` | ✅ |  |
 | SHF-21 | Game bukan milik sendiri | User B buka `/shelf/<slug game User A>` | Not found (User B belum punya game itu) | ✅ | Not found benar, HTTP 200 (BUG-02) |
+| SHF-22 | Platform | Di `/shelf/<slug>` klik "Nintendo" di Played on → refresh; klik "Nintendo" lagi → refresh | Tersimpan Nintendo; klik kedua mengosongkan lagi | | Baru, belum dites |
+| SHF-23 | Filter platform | Set platform 1 game ke PC, lalu di `/shelf` pilih Platform: PC, lalu Not set | PC: cuma game itu; Not set: semua game tanpa platform | | Baru, belum dites |
 
 ### 3.5 Backlog
 

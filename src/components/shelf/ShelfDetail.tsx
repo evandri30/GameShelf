@@ -5,9 +5,10 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowLeft, Check, ExternalLink, Loader2 } from "lucide-react"
 import { toast } from "react-toastify"
-import type { ShelfStatus } from "@/generated/prisma/browser"
+import type { Platform, ShelfStatus } from "@/generated/prisma/browser"
 import type { ShelfFDetailProps, UpdateShelfInput } from "@/types"
 import { SHELF_STATUSES, STATUS_META } from "@/constants/status"
+import { PLATFORMS, PLATFORM_LABEL } from "@/constants/platform"
 import { getCroppedImageUrl } from "@/utils/image"
 import { updateShelf } from "@/app/shelf/actions"
 import { Card } from "@/components/ui/Card"
@@ -40,10 +41,10 @@ function SaveIndicator({ state }: { state: SaveState }) {
 export default function ShelfDetail({ shelf, timeZone, listsSlot }: Props) {
     const [isPending, startTransition] = useTransition()
 
-    // status & rating update instantly and roll back on failure
+    // status, rating & platform update instantly and roll back on failure
     const [optimistic, setOptimistic] = useOptimistic(
-        { status: shelf.status, rating: shelf.rating ?? 0 },
-        (state, patch: Partial<{ status: ShelfStatus; rating: number }>) => ({ ...state, ...patch })
+        { status: shelf.status, rating: shelf.rating ?? 0, platform: shelf.platform },
+        (state, patch: Partial<{ status: ShelfStatus; rating: number; platform: Platform | null }>) => ({ ...state, ...patch })
     )
 
     const [notes, setNotes] = useState(shelf.caption ?? "")
@@ -78,6 +79,15 @@ export default function ShelfDetail({ shelf, timeZone, listsSlot }: Props) {
             setOptimistic({ rating: value })
             // 0 means "cleared": store null so it doesn't drag averages down
             await save({ rating: value || null })
+        })
+    }
+
+    // clicking the selected platform again clears it
+    const handlePlatform = (value: Platform) => {
+        const next = value === optimistic.platform ? null : value
+        startTransition(async () => {
+            setOptimistic({ platform: next })
+            await save({ platform: next })
         })
     }
 
@@ -217,6 +227,28 @@ export default function ShelfDetail({ shelf, timeZone, listsSlot }: Props) {
                             >
                                 {!active && <span className="h-2 w-2 rounded-full" style={{ background: STATUS_META[s].color }} />}
                                 {STATUS_META[s].label}
+                            </button>
+                        )
+                    })}
+                </div>
+            </section>
+
+            {/* Platform: toggle buttons, since none selected is a valid answer */}
+            <section className="space-y-3">
+                <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted" id="platform-label">Played on</h2>
+                <div role="group" aria-labelledby="platform-label" className="flex flex-wrap gap-2">
+                    {PLATFORMS.map((p) => {
+                        const active = p === optimistic.platform
+                        return (
+                            <button
+                                key={p}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => handlePlatform(p)}
+                                className={`h-10 cursor-pointer rounded-md border px-4 font-display text-sm font-semibold uppercase tracking-wide transition-colors
+                                    ${active ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface text-muted hover:border-muted hover:text-fg"}`}
+                            >
+                                {PLATFORM_LABEL[p]}
                             </button>
                         )
                     })}

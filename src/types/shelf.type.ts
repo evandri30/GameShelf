@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { CreateShelfSchema, UpdateShelfSchema } from "@/schemas/shelf.schema"
-import type { ShelfStatus } from "@/generated/prisma/browser"
+import type { Platform, ShelfStatus } from "@/generated/prisma/browser"
 
 export type ShelfProps = {
     id: string;
@@ -10,6 +10,7 @@ export type ShelfProps = {
     backgroundImage: string | null;
     rating: number | null;
     playtime: number | null;
+    platform: Platform | null;
     updatedAt: Date;
 }
 

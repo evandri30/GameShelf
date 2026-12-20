@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState } from "react"
 import { Search } from "lucide-react"
-import type { ShelfStatus } from "@/generated/prisma/browser"
+import type { Platform, ShelfStatus } from "@/generated/prisma/browser"
 import type { ShelfProps } from "@/types"
 import { SHELF_STATUSES, STATUS_META } from "@/constants/status"
+import { PLATFORMS, PLATFORM_LABEL } from "@/constants/platform"
 import { useSlashShortcut } from "@/hooks/useSlashShortcut"
 import EmptyShelf from "./EmptyShelf"
 import ShelfGrind from './ShelfGrind';
@@ -14,6 +15,8 @@ type Props = {
 }
 
 type Filter = "ALL" | ShelfStatus
+// NONE: games with no platform picked yet
+type PlatformFilter = "ALL" | "NONE" | Platform
 type Sort = "recent" | "updated" | "rating" | "playtime" | "title"
 
 const SORTS: { value: Sort; label: string }[] = [
@@ -27,6 +30,7 @@ const SORTS: { value: Sort; label: string }[] = [
 export default function ShelfFilter({ shelf }: Props) {
     const [activeFilter, setActiveFilter] = useState<Filter>("ALL")
     const [sort, setSort] = useState<Sort>("recent")
+    const [platform, setPlatform] = useState<PlatformFilter>("ALL")
     const [query, setQuery] = useState("")
     const searchRef = useRef<HTMLInputElement>(null)
     useSlashShortcut(searchRef)
@@ -40,7 +44,9 @@ export default function ShelfFilter({ shelf }: Props) {
     const visible = useMemo(() => {
         const q = query.trim().toLowerCase()
         const filtered = shelf.filter((game) =>
-            (activeFilter === "ALL" || game.status === activeFilter) && (!q || game.title.toLowerCase().includes(q))
+            (activeFilter === "ALL" || game.status === activeFilter) &&
+            (platform === "ALL" || (game.platform ?? "NONE") === platform) &&
+            (!q || game.title.toLowerCase().includes(q))
         )
 
         // the server already returns newest first, so "recent" keeps that order
@@ -49,7 +55,7 @@ export default function ShelfFilter({ shelf }: Props) {
         if (sort === "rating") return [...filtered].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
         if (sort === "title") return [...filtered].sort((a, b) => a.title.localeCompare(b.title))
         return filtered
-    }, [shelf, activeFilter, sort, query])
+    }, [shelf, activeFilter, platform, sort, query])
 
     if (shelf.length === 0) return <EmptyShelf />
 
@@ -103,6 +109,18 @@ export default function ShelfFilter({ shelf }: Props) {
                     {!query && <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface-2 px-1.5 font-mono text-xs text-subtle sm:block">/</kbd>}
                 </div>
                 <label className="flex items-center gap-2 text-sm text-muted">
+                    Platform
+                    <select
+                        value={platform}
+                        onChange={(e) => setPlatform(e.target.value as PlatformFilter)}
+                        className="h-10 cursor-pointer rounded-md border border-line bg-surface px-3 text-sm text-fg focus:border-accent focus:outline-none"
+                    >
+                        <option value="ALL">All</option>
+                        {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
+                        <option value="NONE">Not set</option>
+                    </select>
+                </label>
+                <label className="flex items-center gap-2 text-sm text-muted">
                     Sort
                     <select
                         value={sort}
@@ -116,7 +134,7 @@ export default function ShelfFilter({ shelf }: Props) {
 
             {visible.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-line-strong py-16 text-center text-muted">
-                    {query ? `No games matching "${query}".` : `No ${STATUS_META[activeFilter as ShelfStatus]?.label.toLowerCase() ?? ""} games yet.`}
+                    {query ? `No games matching "${query}".` : platform !== "ALL" ? "No games match these filters." : `No ${STATUS_META[activeFilter as ShelfStatus]?.label.toLowerCase() ?? ""} games yet.`}
                 </p>
             ) : (
                 <ShelfGrind shelf={visible} />

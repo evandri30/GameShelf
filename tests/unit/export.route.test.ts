@@ -9,7 +9,7 @@ vi.mock("@/services/shelf.service", () => ({ getShelfExport }))
 const { GET } = await import("@/app/api/export/route")
 
 const game = {
-    title: "Portal 2", slug: "portal-2", rawgId: 4200, status: "COMPLETED", rating: 5, playtime: 12, caption: null,
+    title: "Portal 2", slug: "portal-2", rawgId: 4200, status: "COMPLETED", platform: "PC", rating: 5, playtime: 12, caption: null,
     purchasedAt: null, purchasePrice: null, createdAt: new Date("2026-01-02T03:04:05Z"), updatedAt: new Date("2026-01-02T03:04:05Z"),
 }
 
@@ -29,7 +29,7 @@ describe("GET /api/export", () => {
 
     it("quotes commas and quotes, and leaves plain text alone", async () => {
         expect(await csvLineFor('he said "hi", twice')).toContain(`,"he said ""hi"", twice",`)
-        expect(await csvLineFor("great game")).toBe("Portal 2,portal-2,4200,COMPLETED,5,12,great game,,,2026-01-02T03:04:05.000Z,2026-01-02T03:04:05.000Z")
+        expect(await csvLineFor("great game")).toBe("Portal 2,portal-2,4200,COMPLETED,PC,5,12,great game,,,2026-01-02T03:04:05.000Z,2026-01-02T03:04:05.000Z")
     })
 
     it("asks for a login first", async () => {

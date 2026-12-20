@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import type { ShelfStatus } from '@/generated/prisma/browser'
+import type { Platform, ShelfStatus } from '@/generated/prisma/browser'
 import { cache } from 'react'
 import { zonedParts, zonedStartOfMonth } from '@/lib/timezone'
 
@@ -16,6 +16,7 @@ export async function getUserShelf(userId: string) {
             backgroundImage: true,
             rating: true,
             playtime: true,
+            platform: true,
             updatedAt: true
         }
     })
@@ -31,6 +32,7 @@ export async function getShelfExport(userId: string) {
             slug: true,
             rawgId: true,
             status: true,
+            platform: true,
             rating: true,
             playtime: true,
             caption: true,
@@ -99,6 +101,7 @@ export type ShelfUpdate = {
     playtime?: number | null
     purchasedAt?: Date | null
     purchasePrice?: number | null
+    platform?: Platform | null
 }
 
 export async function editUserShelf(id: string, userId: string, update: ShelfUpdate) {

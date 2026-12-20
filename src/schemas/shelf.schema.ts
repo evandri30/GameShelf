@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { PLATFORMS } from "@/constants/platform"
 
 // title and cover are not sent: addToShelf takes them from RAWG
 export const CreateShelfSchema = z.object({
@@ -20,5 +21,6 @@ export const UpdateShelfSchema = z.object({
     // calendar day (YYYY-MM-DD) in the viewer's time zone; the action turns it into an instant
     purchasedAt: z.iso.date("Invalid date").nullable().optional(),
     // whole rupiah
-    purchasePrice: z.number().int().min(0, "Price cannot be negative").max(100_000_000, "Price is too large").nullable().optional()
+    purchasePrice: z.number().int().min(0, "Price cannot be negative").max(100_000_000, "Price is too large").nullable().optional(),
+    platform: z.enum(PLATFORMS, { error: () => ({ message: "Invalid Platform" }) }).nullable().optional()
 })

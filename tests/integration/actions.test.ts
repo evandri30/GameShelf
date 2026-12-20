@@ -166,6 +166,15 @@ describe("updateShelf", () => {
         expect((await prisma.shelf.findUniqueOrThrow({ where: { id: shelf.id } })).purchasedAt).toBeNull()
     })
 
+    it("sets and clears the platform", async () => {
+        const shelf = await makeShelf(userId)
+        expect(await updateShelf(shelf.id, { platform: "NINTENDO" })).toEqual({ ok: true })
+        expect((await prisma.shelf.findUniqueOrThrow({ where: { id: shelf.id } })).platform).toBe("NINTENDO")
+
+        expect(await updateShelf(shelf.id, { platform: null })).toEqual({ ok: true })
+        expect((await prisma.shelf.findUniqueOrThrow({ where: { id: shelf.id } })).platform).toBeNull()
+    })
+
     it("does not revalidate /games", async () => {
         const shelf = await makeShelf(userId)
         await updateShelf(shelf.id, { rating: 3 })

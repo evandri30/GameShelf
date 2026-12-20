@@ -57,6 +57,8 @@ model Shelf {
   purchasedAt   DateTime?
   // whole rupiah
   purchasePrice Int?
+  // where the user plays it; null when they haven't said
+  platform  Platform?
   // order of PLANNED games in the backlog queue (lower plays first)
   backlogPosition Int?
   listItems ShelfListItem[]
@@ -97,6 +99,14 @@ enum ShelfStatus {
   PLAYING
   COMPLETED
   DROPPED
+}
+
+enum Platform {
+  PC
+  PLAYSTATION
+  XBOX
+  NINTENDO
+  MOBILE
 }
 
 // Fixed-window counters for login/register throttling (see src/lib/rate-limit.ts)
